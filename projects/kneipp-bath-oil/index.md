@@ -1,7 +1,7 @@
 ---
 layout: project
-title: KNEIPP | Cosmetic Packaging | Bath Oil Collection
-description: 'Packaging illustrations for a Kneipp bath oil collection: Cedar, Lavender, Water Mint and Wild Peony, each with its own calm, dreamy world.'
+title: Notes of Nature
+description: A speculative illustration project for Kneipp, inspired by four fragrances
 permalink: /projects/kneipp-bath-oil/
 gallery_columns: 4
 images:
@@ -64,22 +64,22 @@ images:
 - file: flower.webp
   alt: 'Key artwork for Kneipp Wild Peony: a woman with her hair wrapped in a towel relaxes in bubbly water inside a huge glowing orange peony'
   cover: true
-  caption: Inside the peony
-  description: Bubbles rising like champagne, petals as soft as velvet, and nothing left to do but float.
+  caption: A speculative illustration project for Kneipp, inspired by four fragrances
+  description: Each scent — Cedar, Lavender, Water Mint and Wild Peony — unfolds into its own little world, with a unique landscape, colour palette and mood. Through plants, colours and imaginative scenes, the illustrations translate fragrances into visual experiences, capturing the beauty and diversity of nature, a moment of relaxation and the feeling of a peaceful spa retreat.
 - file: lavenda-large.webp
   alt: 'Key artwork for Kneipp Lavender: a woman sleeps draped over the edge of a clawfoot bathtub in a field of tall lavender under a full moon, with dandelion seeds floating around'
   cover: true
-  caption: Moonlit lavender
-  description: A bathtub lost in a lavender field, a full moon, dandelion seeds in the air — and someone who has finally, completely let go.
+  caption: A speculative illustration project for Kneipp, inspired by four fragrances
+  description: Each scent — Cedar, Lavender, Water Mint and Wild Peony — unfolds into its own little world, with a unique landscape, colour palette and mood. Through plants, colours and imaginative scenes, the illustrations translate fragrances into visual experiences, capturing the beauty and diversity of nature, a moment of relaxation and the feeling of a peaceful spa retreat.
 - file: lake-large.webp
   alt: 'Key artwork for Kneipp Water Mint: a woman reclines in a blue lotus-shaped boat on a dark green forest pond under a shower of light between the trees'
   cover: true
-  caption: Under the falling light
-  description: Deep green water, slow circles on its surface, and light falling through the trees like a cool, quiet rain.
+  caption: A speculative illustration project for Kneipp, inspired by four fragrances
+  description: Each scent — Cedar, Lavender, Water Mint and Wild Peony — unfolds into its own little world, with a unique landscape, colour palette and mood. Through plants, colours and imaginative scenes, the illustrations translate fragrances into visual experiences, capturing the beauty and diversity of nature, a moment of relaxation and the feeling of a peaceful spa retreat.
 - file: wood-large.webp
   alt: 'Key artwork for Kneipp Cedar: a barefoot woman in a pale slip dress reaches up against the trunk of a giant red cedar, with rain falling on either side'
   cover: true
-  caption: The old cedar
-  description: Warm red bark rising into the dark, rain whispering all around, and one hand reaching up to feel how old the tree really is.
+  caption: A speculative illustration project for Kneipp, inspired by four fragrances
+  description: Each scent — Cedar, Lavender, Water Mint and Wild Peony — unfolds into its own little world, with a unique landscape, colour palette and mood. Through plants, colours and imaginative scenes, the illustrations translate fragrances into visual experiences, capturing the beauty and diversity of nature, a moment of relaxation and the feeling of a peaceful spa retreat.
 ---
-A series of illustrations for bath oil packaging, inspired by calming spa rituals, delicate fragrances and the soft border between sleep and waking. Each scent — Cedar, Lavender, Water Mint and Wild Peony — has its own landscape and mood, from the first colour sketches to the finished bottles and boxes.
+Each scent — Cedar, Lavender, Water Mint and Wild Peony — unfolds into its own little world, with a unique landscape, colour palette and mood. Through plants, colours and imaginative scenes, the illustrations translate fragrances into visual experiences, capturing the beauty and diversity of nature, a moment of relaxation and the feeling of a peaceful spa retreat.

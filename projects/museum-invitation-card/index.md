@@ -1,7 +1,7 @@
 ---
 layout: project
-title: Museum Invitation Card | Illustrative design
-description: 'Invitation design for “Museum for Two”, an after-hours evening at the Piatrus Brouka Literary Museum: a cut-out wrought-iron gate and tea at sunset.'
+title: Invitation Ticket to the Literary Museum of Piatrus Brouka
+description: Illustrations for an Invitation to the Exclusive “Museum for Two” Experience
 permalink: /projects/museum-invitation-card/
 gallery_columns: 6
 images:
@@ -44,8 +44,11 @@ images:
 - file: 11.webp
   alt: Silhouettes of a man and a woman at a small round table with a glowing lamp, in front of a tall window with purple curtains and an orange sunset over the city rooftops
   cover: true
-  caption: Tea at sunset
-  description: The city turns orange outside the tall window, the first stars come out, and the little lamp on the table seems to shine brighter than all of them.
+  caption: Illustrations for an Invitation to the Exclusive “Museum for Two” Experience
+  description: 'An invitation ticket for a special experience for two at the Literary Museum of Piatrous Brouka. After the museum closes, guests are invited to enjoy a romantic tea in the writer''s historic apartment, overlooking the city at night.
+
+
+    The illustration captures the intimate, romantic atmosphere of an evening event in a historic interior steeped in creative spirit. The ticket is also designed to become a lovely keepsake on a shelf, bringing back memories of an unusual and memorable evening.'
 - file: 13.gif
   alt: 'Animation in five steps: a pencil sketch of a couple at a table by a window becomes the final sunset scene with a glowing lamp'
   caption: Tea at sunset, step by step
@@ -70,7 +73,12 @@ images:
 - file: img-3035-copy-large.webp
   alt: 'English version of the invitation cover: a dark green wrought-iron gate under a fan window with the words “Literary Museum of Piatrus Brouka” over purple and golden light'
   cover: true
-  caption: In English
-  description: The same gate and the same sunset, now saying “Literary Museum of Piatrus Brouka”, ready to welcome guests from anywhere.
+  caption: Illustrations for an Invitation to the Exclusive “Museum for Two” Experience
+  description: 'An invitation ticket for a special experience for two at the Literary Museum of Piatrous Brouka. After the museum closes, guests are invited to enjoy a romantic tea in the writer''s historic apartment, overlooking the city at night.
+
+
+    The illustration captures the intimate, romantic atmosphere of an evening event in a historic interior steeped in creative spirit. The ticket is also designed to become a lovely keepsake on a shelf, bringing back memories of an unusual and memorable evening.'
 ---
-A romantic, atmospheric invitation for “Museum for Two”, the museum's exclusive after-hours experience: a private tour of the poet's apartment followed by tea at sunset. The card opens like the museum's real wrought-iron gate, and inside, soft and nostalgic illustrations carry the date, the time and the names of the invited couple.
+An invitation ticket for a special experience for two at the Literary Museum of Piatrous Brouka. After the museum closes, guests are invited to enjoy a romantic tea in the writer's historic apartment, overlooking the city at night.
+
+The illustration captures the intimate, romantic atmosphere of an evening event in a historic interior steeped in creative spirit. The ticket is also designed to become a lovely keepsake on a shelf, bringing back memories of an unusual and memorable evening.

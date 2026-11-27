@@ -1,7 +1,7 @@
 ---
 layout: project
-title: Puppy Yoga | Editorial Lifestyle Illustration
-description: 'Editorial illustration for a magazine article on puppy yoga: people stretching on their mats while golden puppies climb, cuddle and fall asleep.'
+title: Puppy Yoga. A Feel-Good Experience
+description: Editorial Illustration for a Magazine Feature
 permalink: /projects/puppy-yoga/
 gallery_columns: 4
 images:
@@ -24,8 +24,11 @@ images:
 - file: cover.webp
   alt: 'Full-page illustration: women and men in black sportswear stretch, sit and lie on purple and yellow mats while cream-coloured puppies climb over them, lick their faces and sleep in their arms'
   cover: true
-  caption: Puppy Yoga
-  description: 'Downward dog, but with real dogs: stretching, laughing and losing all concentration on a floor full of soft golden puppies.'
+  caption: Editorial Illustration for a Magazine Feature
+  description: 'An editorial illustration for a magazine feature about the growing popularity of puppy yoga — a playful take on traditional yoga that brings people and puppies together.
+
+
+    The illustration captures the joy of interacting with four-legged companions during a yoga session, highlighting the warmth, laughter and positive emotions that make this unusual experience so special.'
 - file: 05.gif
   alt: 'Animation in six steps: flat silhouettes of people in yoga poses on a purple background gradually gain clothes and faces, and at the end the puppies appear'
   caption: Building the composition
@@ -45,4 +48,6 @@ images:
   caption: Thank you
   description: A whole wagon of puppies, and one more running off with the ribbon.
 ---
-An editorial illustration for a magazine article about puppy yoga, where gentle yoga flows meet a room full of curious puppies. The isometric composition lets many people and their emotions share one page, and a calm, positive palette holds the joyful chaos together.
+An editorial illustration for a magazine feature about the growing popularity of puppy yoga — a playful take on traditional yoga that brings people and puppies together.
+
+The illustration captures the joy of interacting with four-legged companions during a yoga session, highlighting the warmth, laughter and positive emotions that make this unusual experience so special.

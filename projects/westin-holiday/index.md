@@ -1,19 +1,34 @@
 ---
 layout: project
-title: Westin holidays | Booklet Illustrations
-description: 'Booklet illustration for Westin London City: travellers arriving at the hotel as the city opens up in warm evening light, from Big Ben to Tower Bridge.'
+title: A Weekend in Your Own City
+description: Speculative Illustration Campaign for The Westin London City
 permalink: /projects/westin-holiday/
 images:
-- file: img-0569-2.webp
+- file: img-0585.webp
   alt: Travellers with a suitcase arriving at Westin London City, with a warm view of Gothic towers and a clock tower through the doorway
   cover: true
-  caption: Arriving in London
-  description: 'Through the hotel doors the whole city opens up at once: Big Ben, the Gherkin, Tower Bridge and St Paul''s in the warm light of the first evening.'
+  caption: Speculative Illustration Campaign for The Westin London City
+  description: 'An illustration campaign concept for The Westin London City, built around the idea of a little holiday without leaving your hometown.
+
+
+    The project invites Londoners to take a break from their everyday routines and rediscover the city from a different perspective. Familiar places can feel new again when you slow down, change your surroundings, and give yourself time to enjoy them.'
 - file: img-0568.webp
   alt: Travellers with a suitcase arriving at Westin London City, with a warm view of Gothic towers and a clock tower through the doorway
   cover: true
+  description: 'An illustration campaign concept for The Westin London City, built around the idea of a little holiday without leaving your hometown.
+
+
+    The project invites Londoners to take a break from their everyday routines and rediscover the city from a different perspective. Familiar places can feel new again when you slow down, change your surroundings, and give yourself time to enjoy them.'
+  caption: Speculative Illustration Campaign for The Westin London City
 - file: img-0562.webp
   alt: Travellers with a suitcase arriving at Westin London City, with a warm view of Gothic towers and a clock tower through the doorway
   cover: true
+  caption: Speculative Illustration Campaign for The Westin London City
+  description: 'An illustration campaign concept for The Westin London City, built around the idea of a little holiday without leaving your hometown.
+
+
+    The project invites Londoners to take a break from their everyday routines and rediscover the city from a different perspective. Familiar places can feel new again when you slow down, change your surroundings, and give yourself time to enjoy them.'
 ---
-An illustration for a Westin holidays booklet: travellers step through the doors of Westin London City, and the whole city opens up in front of them in the warm light of the first evening.
+An illustration campaign concept for The Westin London City, built around the idea of a little holiday without leaving your hometown.
+
+The project invites Londoners to take a break from their everyday routines and rediscover the city from a different perspective. Familiar places can feel new again when you slow down, change your surroundings and give yourself time to enjoy them.
