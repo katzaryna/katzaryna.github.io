@@ -32,6 +32,8 @@
   const rule = dialog.querySelector(".cover-viewer-rule");
   const description = dialog.querySelector(".cover-viewer-description");
   let activeLink;
+  const singleColumn = window.matchMedia("(max-width: 760px)");
+  dialog.tabIndex = -1;
 
   const viewer = window.artworkViewer;
   dialog.querySelector(".cover-viewer-close").after(...viewer.shareControls());
@@ -65,7 +67,11 @@
       imagePane.replaceChildren(image);
       if (!dialog.open) dialog.showModal();
       text.scrollTop = 0;
-      text.focus({ preventScroll: true });
+      dialog.scrollTop = 0;
+      // Keys scroll the text column on wide screens. On phones the viewer is
+      // one scrolling column: it takes focus itself, as focusing the text made
+      // phones scroll the title to the middle, past the picture.
+      (singleColumn.matches ? dialog : text).focus({ preventScroll: true });
       return image;
     });
   }

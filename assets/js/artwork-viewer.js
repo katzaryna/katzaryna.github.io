@@ -217,7 +217,9 @@ window.artworkViewer = (() => {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10.5a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>
       </button>
       <span class="share-link-status" role="status" aria-live="polite"></span>`;
-    return [...template.content.children];
+    // The envelope (site-header.html), leftmost of the viewer's buttons.
+    const mail = document.getElementById("mail-control-template")?.content.cloneNode(true);
+    return [...template.content.children, ...(mail ? mail.children : [])];
   }
 
   return {

@@ -71,7 +71,9 @@
   {%- endif -%}
 {%- endcapture -%}
 {%- assign about_style = about_style | strip %}
-<dialog class="info-dialog{% if about_photo %} has-photo{% if about_layout.photo_side == "right" %} is-photo-right{% endif %}{% if about_layout.photo_fill %} is-photo-fill{% endif %}{% if about_layout.mobile_photo == "below" %} is-photo-below{% endif %}{% endif %}" id="about-dialog" aria-labelledby="about-dialog-title"{% if about_style != "" %} style="{{ about_style }}"{% endif %}>
+{%- comment -%} The artwork viewers (artwork-viewer.js) copy the envelope from here. {%- endcomment %}
+<template id="mail-control-template">{% include mail-control.html %}</template>
+<dialog tabindex="-1" class="info-dialog{% if about_photo %} has-photo{% if about_layout.photo_side == "right" %} is-photo-right{% endif %}{% if about_layout.photo_fill %} is-photo-fill{% endif %}{% if about_layout.mobile_photo == "below" %} is-photo-below{% endif %}{% endif %}" id="about-dialog" aria-labelledby="about-dialog-title"{% if about_style != "" %} style="{{ about_style }}"{% endif %}>
   <button class="info-dialog-close" type="button" aria-label="Close" data-close-dialog>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
   </button>
@@ -79,6 +81,7 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10.5a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>
   </button>
   <span class="share-link-status" role="status" aria-live="polite"></span>
+  {% include mail-control.html %}
   {% if about_photo %}
   <div class="info-dialog-photo"{% if about_photo_variant %} style="--photo-width: {{ about_photo_variant.width }}px; --photo-ratio: {{ about_photo_variant.width }} / {{ about_photo_variant.height }}"{% endif %}>
     {%- if about_photo_variant.sources %}
@@ -94,7 +97,7 @@
     styles (Просмотр обложки и окно About): name like the project title,
     profession like the illustration title, biography like the description.
   {%- endcomment %}
-  <article class="info-dialog-body is-captions" tabindex="-1" autofocus>
+  <article class="info-dialog-body is-captions">
     <h2 class="cover-viewer-project" id="about-dialog-title">{{ site.artist.full_name | escape }}</h2>
     {% if site.artist.description %}<p class="cover-viewer-image-title">{{ site.artist.description | escape }}</p>{% endif %}
     <span class="cover-viewer-rule" aria-hidden="true"></span>
@@ -103,7 +106,7 @@
 </dialog>
 
 {% if show_clients %}
-<dialog class="info-dialog" id="clients-dialog" aria-labelledby="clients-dialog-title">
+<dialog tabindex="-1" class="info-dialog" id="clients-dialog" aria-labelledby="clients-dialog-title">
   <button class="info-dialog-close" type="button" aria-label="Close" data-close-dialog>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
   </button>
@@ -111,7 +114,8 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10.5a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>
   </button>
   <span class="share-link-status" role="status" aria-live="polite"></span>
-  <article class="info-dialog-body is-wide" tabindex="-1" autofocus>
+  {% include mail-control.html %}
+  <article class="info-dialog-body is-wide">
     <h2 class="info-dialog-title" id="clients-dialog-title">Clients</h2>
     <span class="info-dialog-rule" aria-hidden="true"></span>
     <ul class="client-list">

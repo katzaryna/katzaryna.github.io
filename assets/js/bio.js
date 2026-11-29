@@ -40,7 +40,11 @@ const dialogTriggers = document.querySelectorAll("[data-open-dialog]");
 function openInfoDialog(dialog) {
   if (!dialog || dialog.open) return;
   dialog.showModal();
+  // The dialog itself takes focus (keys scroll it), without scrolling: focusing
+  // the text made phones scroll it to the middle, past the photo.
+  dialog.focus({ preventScroll: true });
   dialog.scrollTop = 0;
+  requestAnimationFrame(() => { dialog.scrollTop = 0; });
   const hash = `#${dialog.id.replace(/-dialog$/, "")}`;
   if (location.hash !== hash) history.replaceState(null, "", hash);
 }
@@ -67,29 +71,27 @@ function openDialogFromHash() {
 openDialogFromHash();
 window.addEventListener("hashchange", openDialogFromHash);
 
-const emailContact = document.getElementById("email-contact");
+// Email: the header icon and the envelope in About, Clients and the artwork
+// viewers ([data-email-contact], some added later by the viewers' scripts).
+// A click opens the email app and shows the address with a copy button.
+document.addEventListener("click", event => {
+  const summary = event.target.closest("[data-email-contact] > summary");
+  if (!summary) return;
+  const address = summary.parentElement.querySelector(".email-address");
+  window.setTimeout(() => {
+    window.location.href = address.href;
+  }, 0);
+});
 
-if (emailContact) {
-  const emailSummary = emailContact.querySelector("summary");
-  const emailAddress = emailContact.querySelector(".email-address");
-  const emailCopyButton = emailContact.querySelector(".copy-email");
-  const emailCopyStatus = emailContact.querySelector(".copy-email-status");
-
-  emailSummary.addEventListener("click", () => {
-    window.setTimeout(() => {
-      window.location.href = emailAddress.href;
-    }, 0);
-  });
-
-  emailCopyButton.addEventListener("click", async () => {
-    const email = emailCopyButton.dataset.email;
-
-    try {
-      await copyText(email);
-      emailCopyStatus.textContent = "Copied";
-    } catch (error) {
-      console.error("Could not copy email address.", error);
-      emailCopyStatus.textContent = "Could not copy";
-    }
-  });
-}
+document.addEventListener("click", async event => {
+  const button = event.target.closest("[data-email-contact] .copy-email");
+  if (!button) return;
+  const status = button.parentElement.querySelector(".copy-email-status");
+  try {
+    await copyText(button.dataset.email);
+    status.textContent = "Copied";
+  } catch (error) {
+    console.error("Could not copy email address.", error);
+    status.textContent = "Could not copy";
+  }
+});
