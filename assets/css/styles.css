@@ -93,12 +93,12 @@ p, li, .project-description { text-wrap: pretty; }
   pointer-events: none;
 }
 
-/* The thin line under the header, as wide as the page. */
+/* The thin line under the header, across the whole window (the same border-image outset). */
 .site-header::after {
   position: absolute;
   inset: auto 0 0;
   height: 1px;
-  background: var(--header-line);
+  border-image: linear-gradient(var(--header-line) 0 0) fill 0 / 0 / 0 100vw;
   content: "";
 }
 .header-tabs {
@@ -322,7 +322,7 @@ html:has(.info-dialog[open]) { overflow: hidden; }
 .info-dialog-close:focus-visible { outline: 2px solid #222; outline-offset: 2px; }
 .info-dialog-close svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
 .info-dialog-body {
-  place-self: center;
+  place-self: var(--about-text-position, center) center;
   width: min(640px, calc(100% - 48px));
   padding-block: 96px;
   text-align: center;
@@ -331,11 +331,15 @@ html:has(.info-dialog[open]) { overflow: hidden; }
 .info-dialog-body:focus { outline: none; }
 
 /*
-  About with a photo: the photo on the left, as in the cover viewer, and the
-  text on the right. The photo stays in view while a long text scrolls; it is
-  fitted to its column before it loads (--photo-width, --photo-ratio).
+  About with a photo: by default the photo on the left, as in the cover
+  viewer, and the text on the right. The photo stays in view while a long text
+  scrolls; it is fitted to its column before it loads (--photo-width,
+  --photo-ratio). Builder choices (about_layout, set on the dialog in
+  site-header.html): --about-columns (photo width), is-photo-right,
+  is-photo-fill (edge to edge, cropped), --about-photo-position and
+  --about-text-position (start, center or end), is-photo-below (phones).
 */
-.info-dialog.has-photo[open] { grid-template-columns: minmax(0, 1fr) clamp(320px, 38vw, 600px); }
+.info-dialog.has-photo[open] { grid-template-columns: var(--about-columns, minmax(0, 1fr) clamp(320px, 38vw, 600px)); }
 .info-dialog-photo {
   position: sticky;
   top: 0;
@@ -343,7 +347,7 @@ html:has(.info-dialog[open]) { overflow: hidden; }
   align-self: start;
   min-width: 0;
   height: 100dvh;
-  place-items: center;
+  place-items: var(--about-photo-position, center) center;
   padding: 76px 24px 40px 48px;
   container-type: size;
 }
@@ -356,7 +360,28 @@ html:has(.info-dialog[open]) { overflow: hidden; }
   aspect-ratio: var(--photo-ratio);
   background-size: 100% 100%;
 }
-.has-photo .info-dialog-body { width: auto; place-self: center stretch; padding: 96px 64px 64px 32px; }
+.has-photo .info-dialog-body { width: auto; place-self: var(--about-text-position, center) stretch; padding: 96px 64px 64px 32px; }
+
+@media (min-width: 761px) {
+  .info-dialog-photo { grid-row: 1; grid-column: 1; }
+  .has-photo .info-dialog-body { grid-row: 1; grid-column: 2; }
+  .info-dialog.is-photo-right .info-dialog-photo { grid-column: 2; padding-inline: 24px 48px; }
+  .info-dialog.is-photo-right .info-dialog-body { grid-column: 1; padding-inline: 64px 32px; }
+
+  /* Edge to edge: the photo fills its half of the window; the position chooses what stays in view. */
+  .info-dialog.is-photo-fill .info-dialog-photo { padding: 0; }
+  .info-dialog.is-photo-fill .info-dialog-photo img {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: auto;
+    object-fit: cover;
+    object-position: center var(--about-photo-crop, center);
+    background-position: center var(--about-photo-crop, center);
+    background-size: cover;
+  }
+}
 .info-dialog-body.is-wide { width: min(900px, calc(100% - 48px)); }
 .info-dialog-title { margin: 0; font: 400 clamp(28px, 4vw, 38px)/1.2 "Sedan SC", serif; letter-spacing: .02em; }
 .info-dialog-role { margin: 10px 0 0; color: var(--color-muted); font: 400 16px/1.4 "Tenor Sans", serif; letter-spacing: .08em; }
@@ -782,6 +807,8 @@ html:has(.info-dialog[open]) { overflow: hidden; }
   .info-dialog-photo { position: static; height: auto; padding: 70px 16px 0; container-type: inline-size; }
   .info-dialog-photo img { width: min(var(--photo-width), 100cqw, 60dvh * var(--photo-ratio)); max-height: 60dvh; }
   .has-photo .info-dialog-body { width: min(640px, calc(100% - 48px)); place-self: start center; padding-block: 28px 64px; }
+  .info-dialog.is-photo-below .info-dialog-photo { order: 1; padding: 0 16px 56px; }
+  .info-dialog.is-photo-below .info-dialog-body { padding-block: 76px 28px; }
   .client { width: calc(50% - 10px); }
   .client-logo { height: 60px; }
 }

@@ -203,7 +203,7 @@
       projects: work.projects.filter(projectIsDirty),
       // Which builder tabs the settings changes belong to, for the save bar.
       clients: differs("clients") || differs("clients_tab"),
-      about: artistDiffers("about_photo") || artistDiffers("about_photo_alt"),
+      about: artistDiffers("about_photo") || artistDiffers("about_photo_alt") || differs("about_layout"),
       appearance,
     };
   }
@@ -548,8 +548,127 @@
 
   function renderClientsView() {
     if (!work) return;
-    clientsContent.innerHTML = renderAboutPhotoCard() + renderClientsCard();
+    clientsContent.innerHTML = renderAboutPhotoCard() + renderAboutLayoutCard() + renderClientsCard();
   }
+  // --- Where the photo and the text sit in the About dialog (_config.yml about_layout) ---
+  const ABOUT_LAYOUT_DEFAULTS = { photo_side: "left", photo_position: "center", text_position: "center", mobile_photo: "above", photo_fill: false };
+  const POSITION_LABELS = { top: "Сверху", center: "По центру", bottom: "Снизу" };
+  const POSITION_CSS = { top: "start", center: "center", bottom: "end" };
+
+  function aboutLayout(name) {
+    return work.config.about_layout?.[name] ?? ABOUT_LAYOUT_DEFAULTS[name];
+  }
+
+  /** Store a layout choice; defaults (and an automatic width) are not stored. */
+  function setAboutLayout(name, value) {
+    const layout = { ...(work.config.about_layout ?? {}), [name]: value };
+    Object.keys(layout).forEach(key => {
+      if (layout[key] === undefined || layout[key] === null || layout[key] === ABOUT_LAYOUT_DEFAULTS[key]) delete layout[key];
+    });
+    if (Object.keys(layout).length) work.config.about_layout = layout;
+    else delete work.config.about_layout;
+    refreshDirty();
+  }
+
+  function layoutChoice(name, labels) {
+    const current = aboutLayout(name);
+    return `
+      <div class="segmented" role="group">
+        ${Object.entries(labels).map(([value, label]) => `
+          <button type="button" data-about-layout="${name}" data-value="${value}" aria-pressed="${current === value}">${label}</button>`).join("")}
+      </div>`;
+  }
+
+  /** A small picture of the dialog on a wide screen and on a phone, laid out like the site. */
+  function renderAboutLayoutPreview() {
+    const photo = work.config.artist?.about_photo;
+    const background = colorById("about_background");
+    const textLines = `
+      <span class="about-preview-text" style="align-self: ${POSITION_CSS[aboutLayout("text_position")]}">
+        <i class="is-title"></i><i class="is-role"></i><i class="is-rule"></i><i></i><i></i><i></i><i class="is-short"></i>
+      </span>`;
+    if (!photo) {
+      return `<div class="about-preview" data-about-preview aria-hidden="true"><div class="about-preview-screen is-text-only" style="background: ${background}">${textLines}</div></div>`;
+    }
+    const width = aboutLayout("photo_width");
+    const right = aboutLayout("photo_side") === "right";
+    const photoShare = width ?? 62;
+    const columns = right ? `${100 - photoShare}fr ${photoShare}fr` : `${photoShare}fr ${100 - photoShare}fr`;
+    const fill = aboutLayout("photo_fill");
+    const position = aboutLayout("photo_position");
+    const image = `
+      <span class="about-preview-photo${fill ? " is-fill" : ""}" style="order: ${right ? 1 : 0}; place-items: ${POSITION_CSS[position]} center">
+        <img src="${siteImageUrl(photo)}" alt="" style="object-position: center ${position}">
+      </span>`;
+    const below = aboutLayout("mobile_photo") === "below";
+    return `
+      <div class="about-preview" data-about-preview aria-hidden="true">
+        <div class="about-preview-screen" style="grid-template-columns: ${columns}; background: ${background}">${image}${textLines}</div>
+        <div class="about-preview-phone" style="background: ${background}">
+          <img src="${siteImageUrl(photo)}" alt="" style="order: ${below ? 1 : 0}">
+          <span class="about-preview-text"><i class="is-title"></i><i class="is-role"></i><i></i><i></i><i class="is-short"></i></span>
+        </div>
+      </div>`;
+  }
+
+  function renderAboutLayoutCard() {
+    const photo = work.config.artist?.about_photo;
+    const width = aboutLayout("photo_width");
+    const photoControls = photo ? `
+      <div class="about-layout-row"><span>Фото</span>${layoutChoice("photo_side", { left: "Слева", right: "Справа" })}</div>
+      <label class="range-field">
+        <strong>Ширина фото</strong>
+        <input type="range" min="30" max="70" step="1" value="${width ?? 62}" data-about-width>
+        <output>${width ? `${width}%` : "авто"}</output>
+        <small>Доля окна. «Авто» — как было: текст занимает около трети окна.</small>
+      </label>
+      ${width ? '<div class="about-layout-row"><span></span><button class="text-button" type="button" data-about-width-auto>Вернуть «Авто»</button></div>' : ""}
+      <div class="about-layout-row"><span>Фото по высоте</span>${layoutChoice("photo_position", POSITION_LABELS)}</div>
+      <label class="switch"><input type="checkbox" data-about-fill ${aboutLayout("photo_fill") ? "checked" : ""}><span><strong>Фото до краёв окна</strong><small>Фото занимает всю свою часть окна без отступов, лишнее обрезается. «Фото по высоте» тогда выбирает, какая часть остаётся видна.</small></span></label>` : "";
+    const mobile = photo ? `<div class="about-layout-row"><span>На телефоне фото</span>${layoutChoice("mobile_photo", { above: "Над текстом", below: "Под текстом" })}</div>` : "";
+    return `
+      <section class="card about-layout-card">
+        <div class="card-heading"><div><h2>Расположение в окне About</h2><p>Где стоят фото и текст. Выравнивание строк текста (слева или по центру) — во вкладке <a href="#text">«Оформление»</a>, раздел «Окно About».${photo ? "" : " Настройки фото появятся, когда загрузите фото."}</p></div></div>
+        <div class="about-layout">
+          <div class="about-layout-controls">
+            ${photoControls}
+            <div class="about-layout-row"><span>Текст по высоте</span>${layoutChoice("text_position", POSITION_LABELS)}</div>
+            ${mobile}
+          </div>
+          ${renderAboutLayoutPreview()}
+        </div>
+      </section>`;
+  }
+
+  clientsContent.addEventListener("click", event => {
+    const choice = event.target.closest("[data-about-layout]");
+    if (choice) {
+      setAboutLayout(choice.dataset.aboutLayout, choice.dataset.value);
+      renderClientsView();
+      return;
+    }
+    if (event.target.closest("[data-about-width-auto]")) {
+      setAboutLayout("photo_width", undefined);
+      renderClientsView();
+    }
+  });
+
+  clientsContent.addEventListener("input", event => {
+    const range = event.target.closest("[data-about-width]");
+    if (!range) return;
+    setAboutLayout("photo_width", Number(range.value));
+    range.parentElement.querySelector("output").textContent = `${range.value}%`;
+    clientsContent.querySelector("[data-about-preview]").outerHTML = renderAboutLayoutPreview();
+  });
+
+  clientsContent.addEventListener("change", event => {
+    if (event.target.matches("[data-about-width]")) renderClientsView();
+    if (event.target.matches("[data-about-fill]")) {
+      setAboutLayout("photo_fill", event.target.checked);
+      renderClientsView();
+    }
+  });
+
 
   function renderAboutPhotoCard() {
     const photo = work.config.artist?.about_photo;

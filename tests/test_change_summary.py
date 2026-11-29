@@ -186,3 +186,14 @@ def test_about_photo_is_reported_with_the_about_fields() -> None:
         "Описание фото в окне About: добавлено «Katsiaryna in the studio»",
         "Фото в окне About: добавлено",
     ]}]
+
+
+def test_about_layout_changes_are_reported_with_the_about_fields() -> None:
+    after = config(about_layout={"photo_side": "right", "photo_width": 50, "photo_fill": True, "mobile_photo": "below"})
+
+    assert summarize(config(), after, {}, PLACES, COLORS) == [{"title": "Об авторе", "details": [
+        "Окно About — фото: слева → справа",
+        "Окно About — на телефоне фото: над текстом → под текстом",
+        "Окно About — ширина фото: авто → 50%",
+        "Окно About — фото до краёв окна",
+    ]}]

@@ -451,6 +451,53 @@ def normalize_appearance(config: dict) -> None:
         config.pop("appearance", None)
 
 
+# Where the photo and text sit in the About dialog (_config.yml about_layout): name -> default.
+# photo_width is the photo's share of the window in %; absent means the default columns.
+ABOUT_LAYOUT_CHOICES = {
+    "photo_side": ("left", "right"),
+    "photo_position": ("center", "top", "bottom"),
+    "text_position": ("center", "top", "bottom"),
+    "mobile_photo": ("above", "below"),
+}
+ABOUT_PHOTO_WIDTH_RANGE = (30, 70)
+
+
+def normalize_about_layout(config: dict) -> None:
+    """Check the About layout; keep only values that differ from the defaults."""
+    layout = config.get("about_layout")
+    if layout is None:
+        return
+    if not isinstance(layout, dict):
+        raise ValueError("about_layout must be a settings object.")
+    unknown = set(layout) - set(ABOUT_LAYOUT_CHOICES) - {"photo_width", "photo_fill"}
+    if unknown:
+        raise ValueError(f"Unknown About layout setting: {sorted(unknown)[0]}.")
+    normalized = {}
+    for name, choices in ABOUT_LAYOUT_CHOICES.items():
+        value = layout.get(name)
+        if value in (None, ""):
+            continue
+        if value not in choices:
+            raise ValueError(f"{name} must be one of {', '.join(choices)}.")
+        if value != choices[0]:
+            normalized[name] = value
+    width = layout.get("photo_width")
+    if width not in (None, ""):
+        low, high = ABOUT_PHOTO_WIDTH_RANGE
+        if isinstance(width, bool) or not isinstance(width, (int, float)) or not low <= width <= high:
+            raise ValueError(f"Ширина фото должна быть от {low} до {high}%.")
+        normalized["photo_width"] = int(round(width))
+    fill = layout.get("photo_fill")
+    if fill not in (None, False):
+        if fill is not True:
+            raise ValueError("photo_fill must be true or false.")
+        normalized["photo_fill"] = True
+    if normalized:
+        config["about_layout"] = normalized
+    else:
+        config.pop("about_layout", None)
+
+
 def home_cover_layout(cover: dict) -> dict:
     return {key: cover.get(key) for key in ("x", "y", "width", "height")}
 
@@ -793,6 +840,7 @@ class SiteRepository:
         normalize_header_settings(config)
         normalize_search_console(config)
         normalize_appearance(config)
+        normalize_about_layout(config)
         self._normalize_colors(config)
         self._normalize_text_styles(config)
         atomic_write(self.config_path, dump_config(config))
@@ -920,6 +968,7 @@ class SiteRepository:
         normalize_header_settings(config)
         normalize_search_console(config)
         normalize_appearance(config)
+        normalize_about_layout(config)
         self._normalize_colors(config)
         self._normalize_text_styles(config)
         files[self.config_path] = dump_config(config)

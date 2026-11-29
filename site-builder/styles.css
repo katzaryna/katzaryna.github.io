@@ -508,7 +508,7 @@ a.button { color: var(--ink); text-decoration: none; }
 .preview-portrait { width: 44px; height: 44px; object-fit: cover; }
 .preview-wordmark { max-width: 140px; height: 36px; object-fit: contain; }
 .preview-name { font: italic 400 26px/1 Georgia, serif; }
-.header-preview-line { position: absolute; right: 24px; left: 24px; height: 1px; }
+.header-preview-line { position: absolute; right: 0; left: 0; height: 1px; }
 .header-preview-tiles { position: absolute; right: 24px; left: 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; height: 120px; }
 .header-preview-tiles span { border-radius: 2px; background: #c9c3b8; }
 .hover-extras { grid-template-columns: minmax(0, 1fr) 220px; align-items: center; }
@@ -570,3 +570,31 @@ a.button { color: var(--ink); text-decoration: none; }
 .trash-list strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .trash-list small { color: var(--muted); font-size: 11px; }
 .clients-switch { margin-bottom: 16px; }
+
+/* About layout: choices on the left, a picture of the dialog on a wide screen and a phone on the right */
+.about-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; align-items: start; gap: 24px; }
+.about-layout-controls { display: grid; gap: 14px; }
+.about-layout-row { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: center; gap: 12px; }
+.about-layout .segmented button { white-space: nowrap; }
+.about-layout-row > span:first-child { font-weight: 600; }
+.about-layout-row .segmented { justify-self: start; }
+.about-layout-controls .range-field { grid-template-columns: 130px minmax(0, 1fr) 48px; }
+.about-layout-controls .range-field small { grid-column: 2 / -1; grid-row: 2; margin-top: -8px; }
+.about-preview { display: flex; align-items: flex-end; gap: 12px; }
+.about-preview-screen { display: grid; flex: 1; height: 150px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 6px; }
+.about-preview-screen.is-text-only { grid-template-columns: 1fr; padding: 0 22%; }
+.about-preview-photo { display: grid; min-width: 0; min-height: 0; padding: 14px 8px 8px; }
+.about-preview-photo img { display: block; max-width: 100%; max-height: 128px; object-fit: contain; }
+.about-preview-photo.is-fill { padding: 0; }
+.about-preview-photo.is-fill img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
+.about-preview-text { display: grid; gap: 4px; padding: 16px 10px; }
+.about-preview-text i { display: block; height: 3px; border-radius: 2px; background: #9b9a94; }
+.about-preview-text i.is-title { width: 70%; height: 6px; margin-inline: auto; background: #55544f; }
+.about-preview-text i.is-role { width: 45%; margin: 0 auto 2px; }
+.about-preview-text i.is-rule { width: 14%; height: 1px; margin: 2px auto; }
+.about-preview-text i.is-short { width: 60%; }
+.about-preview-phone { display: flex; flex: 0 0 64px; flex-direction: column; height: 128px; overflow: hidden; padding: 10px 6px 4px; border: 1px solid var(--line-strong); border-radius: 10px; }
+.about-preview-phone img { width: 100%; max-height: 62px; object-fit: contain; }
+.about-preview-phone .about-preview-text { gap: 3px; padding: 6px 2px; }
+
+@media (max-width: 900px) { .about-layout { grid-template-columns: 1fr; } }

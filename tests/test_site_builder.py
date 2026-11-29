@@ -689,3 +689,23 @@ def test_search_console_code_is_taken_from_a_pasted_tag(tmp_path: Path) -> None:
         settings = bad if isinstance(bad, dict) else {"verification": bad}
         with pytest.raises(ValueError):
             repository.save_config({**repository.read_config(), "search_console": settings})
+
+
+def test_about_layout_is_validated_and_keeps_only_changes(tmp_path: Path) -> None:
+    repository = create_site(tmp_path)
+    config = repository.read_config()
+    config["about_layout"] = {"photo_side": "right", "photo_position": "center", "text_position": "top",
+                              "mobile_photo": "above", "photo_width": 49.6, "photo_fill": True}
+    repository.save_config(config)
+    assert repository.read_config()["about_layout"] == {
+        "photo_side": "right", "text_position": "top", "photo_width": 50, "photo_fill": True,
+    }
+
+    config = repository.read_config()
+    config["about_layout"] = {"photo_side": "left", "photo_fill": False}
+    repository.save_config(config)
+    assert "about_layout" not in repository.read_config()
+
+    for bad in ({"photo_side": "middle"}, {"photo_width": 90}, {"photo_fill": "yes"}, {"size": 3}):
+        with pytest.raises(ValueError):
+            repository.save_config({**repository.read_config(), "about_layout": bad})
