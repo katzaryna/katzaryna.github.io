@@ -383,8 +383,9 @@ short note and four home covers, all linking to the home page (`noindex`).
   "project title — full name". Each project's **Короткое описание** is its
   search snippet and link-preview text (keep it under about 155 characters),
   and its page text is what search engines read most.
-- Outside the code: verify the site in Google Search Console and submit
-  `https://katzaryna.github.io/sitemap.xml`; link to the site from Instagram,
+- Outside the code: verify the site in Google Search Console (a domain
+  property for `katzaryna.com`, verified by a DNS record) and submit
+  `https://katzaryna.com/sitemap.xml`; link to the site from Instagram,
   LinkedIn and Behance.
 
 ## No AI training
@@ -605,3 +606,15 @@ It installs pinned Python and Node dependencies, runs `make check`, generates
 image derivatives, builds with the bundled Jekyll version, validates the
 generated site, and deploys it. In repository **Settings → Pages**, select
 **GitHub Actions** as the deployment source.
+
+The site is served at `https://katzaryna.com` (`url` in `_config.yml`). The
+domain is registered at Cloudflare and verified for the `katzaryna`
+organization (**Settings → Pages**, a `_github-pages-challenge-katzaryna` TXT
+record), so no other GitHub account can claim it. Cloudflare DNS has the four
+GitHub Pages A and AAAA records for `katzaryna.com` and a `www` CNAME to
+`katzaryna.github.io`, all **DNS only** (a proxied record stops GitHub from
+issuing the HTTPS certificate); DNSSEC is on, and SPF `-all`, DMARC `reject`
+and a null MX say the domain sends no mail. The custom domain and **Enforce
+HTTPS** are set in the repository's **Settings → Pages** (with an Actions
+deployment there is no `CNAME` file); `katzaryna.github.io` and `www` redirect
+to it.

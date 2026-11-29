@@ -476,7 +476,7 @@
       // Trusted, fixed HTML: the only place settings help carries links.
       intro: `
         <p><strong>Google Analytics</strong> считает посетителей: сколько их, откуда они пришли, какие проекты смотрят. На сайте включается только после согласия посетителя в баннере внизу. ID — в <a href="https://analytics.google.com/" target="_blank" rel="noopener noreferrer">Google Analytics</a> → Администратор → Потоки данных.</p>
-        <p><strong>Google Search Console</strong> показывает, как сайт виден в поиске Google: по каким запросам его находят, какие страницы попали в поиск и есть ли ошибки. Код подтверждения доказывает Google, что сайт ваш. Где взять: <a href="https://search.google.com/search-console/welcome" target="_blank" rel="noopener noreferrer">Search Console</a> → «Префикс URL» → <code>https://katzaryna.github.io/</code> → «HTML-тег». После публикации нажмите там «Подтвердить», а в разделе «Файлы Sitemap» отправьте <code>sitemap.xml</code>.</p>`,
+        <p><strong>Google Search Console</strong> показывает, как сайт виден в поиске Google: по каким запросам его находят, какие страницы попали в поиск и есть ли ошибки. Проще всего добавить в <a href="https://search.google.com/search-console/welcome" target="_blank" rel="noopener noreferrer">Search Console</a> «Доменный ресурс» <code>katzaryna.com</code>: Google подтвердит его записью в DNS (Cloudflare добавляет её сам), и код ниже не нужен. Для ресурса «Префикс URL» <code>https://katzaryna.com/</code> выберите «HTML-тег» и вставьте код сюда, опубликуйте и нажмите там «Подтвердить». В разделе «Файлы Sitemap» отправьте <code>sitemap.xml</code>.</p>`,
       fields: [
         {
           path: ["analytics", "measurement_id"],
