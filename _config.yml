@@ -46,36 +46,37 @@ home_gallery:
   single_page: true
   covers:
     - project: westin-holiday
-      file: img-0590.webp
+      file: img-0562.webp
       x: 0
       y: 0
-      width: 4.1069
-      height: 4.3679
+      width: 4.2676
+      height: 4.5392
       crop: true
       crop_x: 50
       crop_y: 50
     - project: westin-holiday
       file: img-0585.webp
-      x: 4.1069
+      x: 4.2676
       y: 0
-      width: 3.5252
-      height: 4.3679
+      width: 3.6621
+      height: 4.5392
       crop: false
       crop_x: 50
       crop_y: 50
     - project: westin-holiday
-      file: img-0562.webp
-      x: 7.6321
+      file: img-0590.webp
+      x: 7.9297
       y: 0
-      width: 4.3679
-      height: 4.3679
-      crop: false
+      width: 4.0703
+      height: 4.5392
+      crop: true
       crop_x: 50
       crop_y: 50
+      parked: false
     - project: kneipp-bath-oil
       file: flower.webp
       x: 0
-      y: 4.3679
+      y: 4.5392
       width: 3
       height: 4.2119
       crop: false
@@ -84,7 +85,7 @@ home_gallery:
     - project: kneipp-bath-oil
       file: lake-large.webp
       x: 3
-      y: 4.3679
+      y: 4.5392
       width: 3
       height: 4.2119
       crop: false
@@ -93,7 +94,7 @@ home_gallery:
     - project: kneipp-bath-oil
       file: lavenda-large.webp
       x: 6
-      y: 4.3679
+      y: 4.5392
       width: 3
       height: 4.2119
       crop: false
@@ -102,7 +103,7 @@ home_gallery:
     - project: kneipp-bath-oil
       file: wood-large.webp
       x: 9
-      y: 4.3679
+      y: 4.5392
       width: 3
       height: 4.2119
       crop: false
@@ -114,7 +115,7 @@ home_gallery:
       crop_x: 50
       crop_y: 50
       x: 0
-      y: 8.5798
+      y: 8.7511
       width: 3
       height: 4.4139
     - project: book-covers
@@ -123,7 +124,7 @@ home_gallery:
       crop_x: 50
       crop_y: 63.44
       x: 3.0021
-      y: 8.5798
+      y: 8.7511
       width: 3.0041
       height: 4.4139
     - project: book-covers
@@ -132,15 +133,15 @@ home_gallery:
       crop_x: 50
       crop_y: 50
       x: 6.014
-      y: 8.5798
+      y: 8.7511
       width: 3.0043
       height: 4.4204
     - project: book-covers
       file: img-0551.webp
-      x: 9.2967
-      y: 8.9061
-      width: 2.5309
-      height: 3.0785
+      x: 9.1716
+      y: 8.7511
+      width: 2.6548
+      height: 3.221
       crop: false
       crop_x: 50
       crop_y: 50
@@ -149,14 +150,14 @@ home_gallery:
       crop: true
       crop_x: 50
       crop_y: 50
-      x: 9.2999
-      y: 11.9922
-      width: 2.5297
-      height: 3.1963
+      x: 9.1749
+      y: 11.9721
+      width: 2.6537
+      height: 3.3444
     - project: book-covers
       file: img-0550.webp
       x: 0
-      y: 12.9937
+      y: 13.165
       width: 2.1314
       height: 2.1508
       crop: false
@@ -165,7 +166,7 @@ home_gallery:
     - project: book-covers
       file: img-0548.webp
       x: 2.1314
-      y: 12.9937
+      y: 13.165
       width: 2.1314
       height: 2.1508
       crop: false
@@ -174,7 +175,7 @@ home_gallery:
     - project: book-covers
       file: img-0583.webp
       x: 4.2628
-      y: 13.0001
+      y: 13.1715
       width: 2.6222
       height: 2.1509
       crop: false
@@ -183,7 +184,7 @@ home_gallery:
     - project: book-covers
       file: img-0546.webp
       x: 6.885
-      y: 13.0001
+      y: 13.1715
       width: 2.1314
       height: 2.1509
       crop: false
@@ -191,8 +192,8 @@ home_gallery:
       crop_y: 50
     - project: relax-stress
       file: img-0555.webp
-      x: 0.4421
-      y: 15.1706
+      x: 0.2754
+      y: 15.3266
       width: 3.6518
       height: 3.0264
       crop: true
@@ -200,38 +201,28 @@ home_gallery:
       crop_y: 100
     - project: relax-stress
       file: img-0579-2.webp
-      x: 4.6541
-      y: 15.4409
-      width: 7.1146
-      height: 5.4672
+      x: 3.9309
+      y: 15.3367
+      width: 7.7301
+      height: 5.8369
       crop: false
       crop_x: 50
       crop_y: 50
     - project: relax-stress
       file: img-0553.webp
-      x: 0.4421
-      y: 18.197
-      width: 3.7885
-      height: 2.8844
+      x: 0.2754
+      y: 18.353
+      width: 3.6555
+      height: 2.7848
       crop: true
       crop_x: 70.85
       crop_y: 50
     - project: museum-invitation-card
-      file: img-3035-copy-large.webp
-      x: 0
-      y: 21.0814
-      width: 3.439
-      height: 7.1601
-      crop: false
-      crop_x: 50
-      crop_y: 50
-      parked: false
-    - project: museum-invitation-card
       file: 11.webp
-      x: 3.439
-      y: 21.0814
-      width: 3.439
-      height: 7.1601
+      x: 2.5621
+      y: 21.2125
+      width: 2.5154
+      height: 5.1773
       crop: false
       crop_x: 50
       crop_y: 50
@@ -240,10 +231,28 @@ home_gallery:
       crop: false
       crop_x: 50
       crop_y: 50
-      x: 6.878
-      y: 21.0814
-      width: 5.122
-      height: 7.1601
+      x: 5.1241
+      y: 21.2153
+      width: 3.7167
+      height: 5.1679
+    - project: museum-invitation-card
+      file: img-3035-copy-large.webp
+      x: 0.0575
+      y: 21.2175
+      width: 2.5046
+      height: 5.1603
+      crop: false
+      crop_x: 50
+      crop_y: 50
+    - project: puppy-yoga
+      file: cart-with-dogs.webp
+      x: 8.8425
+      y: 21.5684
+      width: 3.0626
+      height: 4.2856
+      crop: true
+      crop_x: 50
+      crop_y: 50
 analytics:
   measurement_id: G-7S5P7ELFYF
 defaults:

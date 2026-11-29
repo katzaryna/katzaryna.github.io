@@ -47,6 +47,14 @@ images:
   span_columns: 3
   caption: Thank you
   description: A whole wagon of puppies, and one more running off with the ribbon.
+- file: cart-with-dogs.webp
+  alt: A purple wagon full of golden puppies
+  cover: true
+  caption: Editorial Illustration for a Magazine Feature
+  description: 'An editorial illustration for a magazine feature about the growing popularity of puppy yoga — a playful take on traditional yoga that brings people and puppies together.
+
+
+    The illustration captures the joy of interacting with four-legged companions during a yoga session, highlighting the warmth, laughter and positive emotions that make this unusual experience so special.'
 ---
 An editorial illustration for a magazine feature about the growing popularity of puppy yoga — a playful take on traditional yoga that brings people and puppies together.
 
