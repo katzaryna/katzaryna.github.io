@@ -26,7 +26,13 @@
     {% unless include.project %}<h1 class="wordmark-heading">{% endunless %}
     <a class="wordmark{% if site.artist.wordmark_image %} has-image{% endif %}" href="{{ '/' | relative_url }}">
       {%- if site.artist.wordmark_image -%}
-        <img class="wordmark-image" src="{{ site.artist.wordmark_image | relative_url }}" alt="{{ site.artist.name | escape }}"{% if header_images.wordmark_width %} width="{{ header_images.wordmark_width }}" height="{{ header_images.wordmark_height }}"{% endif %}>
+        {%- comment -%} Light WebP copies from the image generator (the original until they exist); at most about 240 CSS px wide. {%- endcomment -%}
+        {%- if header_images.wordmark -%}
+          {%- capture wordmark_srcset -%}{%- for source in header_images.wordmark_sources -%}{{ source.src | relative_url }} {{ source.width }}w{% unless forloop.last %}, {% endunless %}{%- endfor -%}{%- endcapture -%}
+          <img class="wordmark-image" src="{{ header_images.wordmark | relative_url }}" srcset="{{ wordmark_srcset }}" sizes="(max-width: 440px) 160px, 240px" alt="{{ site.artist.name | escape }}" width="{{ header_images.wordmark_width }}" height="{{ header_images.wordmark_height }}">
+        {%- else -%}
+          <img class="wordmark-image" src="{{ site.artist.wordmark_image | relative_url }}" alt="{{ site.artist.name | escape }}"{% if header_images.wordmark_width %} width="{{ header_images.wordmark_width }}" height="{{ header_images.wordmark_height }}"{% endif %}>
+        {%- endif -%}
       {%- else -%}
         {{ site.artist.name | escape }}
       {%- endif -%}

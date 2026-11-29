@@ -30,7 +30,7 @@
   Round icons made from the portrait by generate_image_variants.py; the
   portrait itself until they are generated.
 {%- endcomment %}
-{% assign site_icons = site.data.generated_icons %}
+{% assign site_icons = site.data.generated_site_images %}
 {% if site_icons %}
 <link rel="icon" type="image/png" sizes="32x32" href="{{ site_icons.icon_32 | relative_url }}">
 <link rel="icon" type="image/png" sizes="192x192" href="{{ site_icons.icon_192 | relative_url }}">
@@ -40,7 +40,7 @@
 <link rel="apple-touch-icon" href="{{ site.artist.portrait | relative_url }}">
 {% endif %}
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="{{ site.title | escape }}">
+<meta property="og:site_name" content="{{ site.artist.name | default: site.title | escape }}">
 <meta property="og:title" content="{{ include.title | escape }}">
 <meta property="og:description" content="{{ include.description | escape }}">
 <meta property="og:url" content="{{ page.url | absolute_url }}">

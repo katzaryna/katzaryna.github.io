@@ -234,8 +234,9 @@ The same shared header (`_includes/site-header.html`) appears on the home page
 and project pages, above a thin divider across the whole window. The portrait sits in the exact center;
 the wordmark is right-aligned to its left and the profession (Sedan SC) to its
 right, all three in the vertical middle of the header. The wordmark is the
-image in `artist.wordmark_image` (uploaded in the builder, kept transparent)
-or, without one, `artist.name` set in Whisper. The **About** and **Clients**
+image in `artist.wordmark_image` (uploaded in the builder, kept transparent;
+the page loads light 480 and 720 px WebP copies made by the image generator, a
+`srcset`, and the original stays as uploaded) or, without one, `artist.name` set in Whisper. The **About** and **Clients**
 tabs (and **← Gallery** on project pages) lie over the header's bottom edge,
 bottom left (the back link bottom right), so they never make the header taller;
 the wordmark keeps clear of them. Below 760px the portrait moves to the left
@@ -250,7 +251,9 @@ link preview. The browser-tab and home-screen icons are made from it by the
 image generator: round 32 and 192 px PNGs with transparent corners, and a
 180 px `apple-touch-icon` with the circle on white (iOS fills transparent
 corners with black), in `assets/optimized/icons/`, listed with a version for
-cache busting in the ignored `_data/generated_icons.json`. On phones the About/Clients tabs (18px,
+cache busting in the ignored `_data/generated_site_images.json` (with the
+header portrait, 192 px WebP, and the wordmark copies; the originals are only
+used until they exist). On phones the About/Clients tabs (18px,
 above the builder's size, which shrinks on small screens) and the contact icons
 are enlarged for tapping.
 
@@ -401,7 +404,9 @@ short note and four home covers, all linking to the home page (`noindex`).
 - Every page has a canonical URL, Open Graph/Twitter preview tags, and
   schema.org JSON-LD (`_includes/structured-data.html`): the artist as a
   `Person` (full name, Katzaryna as alternate name, profession, bio, portrait,
-  Instagram and LinkedIn), the site as a `WebSite`, the home page as her
+  email, city and country from `artist.location`, Instagram and LinkedIn), the
+  site as a `WebSite` named Katzaryna with the full name as `alternateName`
+  (Google's site name; `og:site_name` matches), the home page as her
   `ProfilePage` and each project as a `CreativeWork` with its images.
   `scripts/validate_site.py` fails the build if the JSON does not parse.
 - `sitemap.xml` lists the home page and every project page; `robots.txt`

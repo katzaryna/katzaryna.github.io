@@ -2,6 +2,9 @@
   schema.org structured data for search engines (JSON-LD; data, not a script,
   so the Content Security Policy does not block it). The artist is a Person;
   the home page is her profile, a project page a creative work by her.
+  The site's name for search results is the artist's short name (Katzaryna),
+  with the full name as the alternative; the long site.title stays the
+  browser title. artist.location adds her city and country.
   Parameters: project, title, description.
 {%- endcomment -%}
 {%- assign home_url = "/" | absolute_url -%}
@@ -12,6 +15,13 @@
   {%- if site.artist.instagram_url and site.artist.linkedin_url -%},{%- endif -%}
   {%- if site.artist.linkedin_url -%}{{ site.artist.linkedin_url | jsonify }}{%- endif -%}
 {%- endcapture -%}
+{%- capture artist_extras -%}
+  {%- if site.artist.email -%}, "email": {{ site.artist.email | jsonify }}{%- endif -%}
+  {%- assign location = site.artist.location -%}
+  {%- if location.city or location.country -%}, "address": {"@type": "PostalAddress"{% if location.city %}, "addressLocality": {{ location.city | jsonify }}{% endif %}{% if location.country %}, "addressCountry": {{ location.country | jsonify }}{% endif %}}{%- endif -%}
+{%- endcapture -%}
+{%- assign site_name = site.artist.name | default: site.title -%}
+{%- assign site_alternate = site.artist.full_name | default: site.title -%}
 {%- capture page_entity -%}
   {%- if include.project -%}
     {%- assign project_directory = page.path | remove: "/index.md" -%}
@@ -32,8 +42,8 @@
 {%- endcapture %}
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@graph": [
-  {"@type": "Person", "@id": {{ artist_id | jsonify }}, "name": {{ site.artist.full_name | default: site.artist.name | jsonify }}, "alternateName": {{ site.artist.name | jsonify }}, "jobTitle": {{ site.artist.description | jsonify }}, "description": {{ site.artist.bio | strip | jsonify }}, "image": {{ site.artist.portrait | absolute_url | jsonify }}, "url": {{ home_url | jsonify }}, "sameAs": [{{ same_as }}]},
-  {"@type": "WebSite", "@id": {{ website_id | jsonify }}, "url": {{ home_url | jsonify }}, "name": {{ site.title | jsonify }}, "inLanguage": "en", "author": {"@id": {{ artist_id | jsonify }}}},
+  {"@type": "Person", "@id": {{ artist_id | jsonify }}, "name": {{ site.artist.full_name | default: site.artist.name | jsonify }}, "alternateName": {{ site.artist.name | jsonify }}, "jobTitle": {{ site.artist.description | jsonify }}, "description": {{ site.artist.bio | strip | jsonify }}, "image": {{ site.artist.portrait | absolute_url | jsonify }}, "url": {{ home_url | jsonify }}, "sameAs": [{{ same_as }}]{{ artist_extras }}},
+  {"@type": "WebSite", "@id": {{ website_id | jsonify }}, "url": {{ home_url | jsonify }}, "name": {{ site_name | jsonify }}, "alternateName": {{ site_alternate | jsonify }}, "inLanguage": "en", "author": {"@id": {{ artist_id | jsonify }}}},
   {{ page_entity }}
 ]}
 </script>
