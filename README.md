@@ -262,8 +262,12 @@ smootherstep) feed `.site-header::before`; `appearance.header_line: false`
 hides the line under the header.
 
 **About** and **Clients** open full-screen dialogs (`assets/js/bio.js`)
-with a close button at the top right; Escape also closes them, and `#about` or
-`#clients` in the URL opens them directly. About shows the full name,
+with a close button at the top right, a copy-link button and, leftmost, an
+envelope (`_includes/mail-control.html`, also in the artwork viewers) that works
+like the header's email icon: it opens the email app and shows the address
+with a copy button. Escape also closes them, and `#about` or
+`#clients` in the URL opens them directly. The dialogs take focus themselves
+without scrolling (focusing the text made phones scroll past the photo). About shows the full name,
 profession, and `artist.bio` (line breaks kept, text selectable), styled
 like the cover viewer's captions: they use its classes, so its three text
 places (**Просмотр обложки и окно About**) style both. With a photo

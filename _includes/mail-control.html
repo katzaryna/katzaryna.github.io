@@ -1,0 +1,19 @@
+{%- comment -%}
+  The envelope beside the copy-link button in About, Clients and the artwork
+  viewers (the leftmost of their buttons). Like the email icon in the header,
+  it opens the email app and shows the address with a copy button (bio.js).
+{%- endcomment -%}
+{%- if site.artist.email -%}
+<details class="dialog-mail" data-email-contact>
+  <summary aria-label="Open email app and show email address" title="Email">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="M3.8 6.6 12 12.8l8.2-6.2"/></svg>
+  </summary>
+  <div class="email-popup">
+    <a class="email-address" href="mailto:{{ site.artist.email | escape }}">{{ site.artist.email | escape }}</a>
+    <button class="copy-email" type="button" aria-label="Copy email address" data-email="{{ site.artist.email | escape }}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8V4h12v12h-4M4 8h12v12H4z"/></svg>
+    </button>
+    <span class="copy-email-status" aria-live="polite"></span>
+  </div>
+</details>
+{%- endif -%}

@@ -244,7 +244,7 @@ p, li, .project-description { text-wrap: pretty; }
   background: var(--color-surface);
   box-shadow: 0 2px 8px rgb(0 0 0 / 16%);
 }
-.email-contact .email-address { color: var(--color-muted); font-size: 12px; line-height: 1.2; text-decoration: none; white-space: nowrap; }
+.email-contact .email-address, .dialog-mail .email-address { color: var(--color-muted); font-size: 12px; line-height: 1.2; text-decoration: none; white-space: nowrap; }
 .copy-email {
   display: grid;
   flex: 0 0 auto;
@@ -296,8 +296,9 @@ html:has(.info-dialog[open]) { overflow: hidden; }
   transition: background .15s ease;
 }
 .info-dialog-close:hover { background: #f1f0ec; }
-#about-dialog, #about-dialog::backdrop, #about-dialog .info-dialog-close, #about-dialog .share-link { background: var(--about-background); }
-#about-dialog .info-dialog-close:hover, #about-dialog .share-link:hover { background: color-mix(in srgb, var(--color-text) 6%, var(--about-background)); }
+#about-dialog, #about-dialog::backdrop, #about-dialog .info-dialog-close, #about-dialog .share-link, #about-dialog .dialog-mail summary { background: var(--about-background); }
+#about-dialog .info-dialog-close:hover, #about-dialog .share-link:hover, #about-dialog .dialog-mail summary:hover { background: color-mix(in srgb, var(--color-text) 6%, var(--about-background)); }
+.info-dialog:focus, .cover-viewer:focus { outline: none; }
 
 /* Copy-link button beside the close button (About, Clients, artwork viewers). */
 .share-link {
@@ -317,10 +318,36 @@ html:has(.info-dialog[open]) { overflow: hidden; }
   cursor: pointer;
   transition: background .15s ease;
 }
-.share-link:hover { background: #f1f0ec; }
+.share-link:hover, .dialog-mail summary:hover { background: #f1f0ec; }
 .share-link:focus-visible { outline: 2px solid #222; outline-offset: 2px; }
 .share-link svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
-.cover-viewer .share-link { background: var(--viewer-background); }
+.cover-viewer .share-link, .cover-viewer .dialog-mail summary { background: var(--viewer-background); }
+
+/* The envelope left of the copy-link button: opens the email app and shows the address (bio.js). */
+.dialog-mail {
+  position: fixed;
+  z-index: 2;
+  top: 18px;
+  right: calc(max(18px, calc((100vw - var(--page-max-width)) / 2)) + 104px);
+}
+.dialog-mail summary {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  list-style: none;
+  cursor: pointer;
+  transition: background .15s ease;
+}
+.dialog-mail summary::-webkit-details-marker { display: none; }
+.dialog-mail summary:focus-visible { outline: 2px solid #222; outline-offset: 2px; }
+
+/* Straight lines look heavier than the neighbours' curves and diagonals: a thinner stroke evens them out. */
+.dialog-mail summary svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+.dialog-mail .email-popup { top: calc(100% + 6px); right: -104px; }
 .share-link-status:empty { display: none; }
 .share-link-status {
   position: fixed;
