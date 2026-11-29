@@ -28,8 +28,11 @@ def test_colour_defaults_match_the_stylesheet(setting: dict) -> None:
     root_block = STYLES[STYLES.index(":root {"):STYLES.index("}", STYLES.index(":root {"))]
     declared = re.search(rf"{re.escape(setting['variable'])}:\s*([^;]+);", root_block)
     assert declared, f"{setting['variable']} is not declared in :root"
+    color = "var(--color-surface)" if setting.get("match_background") else short_hex(setting["color"])
     if "opacity" in setting:
-        expected = f"color-mix(in srgb, {short_hex(setting['color'])} {setting['opacity']}%, transparent)"
+        expected = f"color-mix(in srgb, {color} {setting['opacity']}%, transparent)"
+    elif setting.get("match_background"):
+        expected = color
     else:
         expected = short_hex(setting["color"])
     assert declared.group(1).strip().lower() == expected
@@ -79,10 +82,64 @@ def test_colours_are_validated_and_tidied(tmp_path: Path) -> None:
     ({"text": {"color": "red"}}, "#rrggbb"),
     ({"text": {"opacity": 50}}, "not available"),
     ({"hover_overlay": {"opacity": 150}}, "от 0 до 100"),
+    ({"text": {"match_background": True}}, "not available"),
+    ({"header_background": {"match_background": "yes"}}, "not available"),
 ])
 def test_invalid_colours_are_rejected(tmp_path: Path, colors: dict, message: str) -> None:
     repository = make_site(tmp_path)
     config = repository.read_config()
     config["colors"] = colors
     with pytest.raises(ValueError, match=message):
+        repository.save_all(config, [])
+
+
+def test_match_background_is_stored_only_when_it_differs_from_the_default(tmp_path: Path) -> None:
+    repository = make_site(tmp_path)
+    config = repository.read_config()
+    config["colors"] = {
+        "header_background": {"match_background": False, "color": "#F3EFE8"},
+        "about_background": {"match_background": True},
+        "lightbox_shade": {"match_background": True, "opacity": 70},
+    }
+
+    repository.save_all(config, [])
+
+    assert repository.read_config()["colors"] == {
+        "header_background": {"match_background": False, "color": "#f3efe8"},
+        "lightbox_shade": {"match_background": True, "opacity": 70},
+    }
+
+
+def test_appearance_settings_are_validated_and_tidied(tmp_path: Path) -> None:
+    repository = make_site(tmp_path)
+    config = repository.read_config()
+    config["appearance"] = {"header_transition": 80, "header_smoothness": 50, "header_line": True,
+                            "hover_height": 15, "hover_height_unit": "%"}
+    repository.save_all(config, [])
+    assert repository.read_config()["appearance"] == {"header_transition": 80}
+
+    config = repository.read_config()
+    config["appearance"] = {"header_line": False, "hover_height_unit": "px"}
+    repository.save_all(config, [])
+    assert repository.read_config()["appearance"] == {"header_line": False, "hover_height": 48, "hover_height_unit": "px"}
+
+    config = repository.read_config()
+    config["appearance"] = {"hover_height": 15, "hover_height_unit": "%"}
+    repository.save_all(config, [])
+    assert "appearance" not in repository.read_config()
+
+
+@pytest.mark.parametrize("appearance", [
+    {"header_transition": 1000},
+    {"header_smoothness": -1},
+    {"hover_height": 120},
+    {"hover_height": 40, "hover_height_unit": "em"},
+    {"header_line": "no"},
+    {"shadow": 3},
+])
+def test_invalid_appearance_is_rejected(tmp_path: Path, appearance: dict) -> None:
+    repository = make_site(tmp_path)
+    config = repository.read_config()
+    config["appearance"] = appearance
+    with pytest.raises(ValueError):
         repository.save_all(config, [])

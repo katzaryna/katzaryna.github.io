@@ -8,7 +8,7 @@ permalink: /404.html
     {% include security-meta.html %}
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <meta name="theme-color" content="#ffffff">
+    {% include theme-color.html %}
     <title>Page not found — {{ site.artist.full_name | default: site.artist.name | escape }}</title>
     {% assign site_icons = site.data.generated_site_images %}
     {% if site_icons %}

@@ -7,7 +7,7 @@
     {% include security-meta.html %}
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="{{ site.description | escape }}">
-    <meta name="theme-color" content="#ffffff">
+    {% include theme-color.html %}
     <title>{{ site.title | escape }}</title>
     {% if site.home_gallery.compact %}<script src="{{ '/assets/js/gallery-intro-flag.js' | relative_url }}"></script>{% endif %}
     {% assign home_covers = site.home_gallery.covers | where_exp: "cover", "cover.parked != true" %}

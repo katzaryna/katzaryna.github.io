@@ -130,7 +130,9 @@ keeps the canvas hidden until it is measured, with a two-second CSS fallback.
 Phones (single column) and visits that start scrolled down skip it; without
 JavaScript the canvas is shown at full size.
 Cover titles appear on a strip when the pointer is over a cover; phones and
-tablets cannot hover, so there the titles are hidden.
+tablets cannot hover, so there the titles are hidden. The strip's least height
+is `appearance.hover_height` in `appearance.hover_height_unit` (`%` of the
+cover, the default 15%, or `px`); a title that does not fit makes it taller.
 Project-page artwork opens in a full-screen lightbox; animated GIFs use
 generated video previews when available.
 
@@ -230,9 +232,11 @@ and project pages, above a thin divider. The portrait sits in the exact center;
 the wordmark is right-aligned to its left and the profession (Sedan SC) to its
 right. The wordmark is the image in `artist.wordmark_image` (uploaded in the
 builder, kept transparent) or, without one, `artist.name` set in Whisper. The
-**About** and **Clients** tabs sit at the bottom left. Below 1100px the tabs
-move under the brand; below 760px the profession is hidden, clear of the fixed
-contact icons. The portrait is always the centre of the header and the page:
+**About** and **Clients** tabs sit at the bottom left, always on their own row
+under the brand, so they never jump or touch the wordmark and portrait. Below
+760px the portrait moves to the left with the wordmark to its right, clear of
+the fixed contact icons, and the profession is hidden. On wider screens the
+portrait is always the centre of the header and the page:
 its column never shrinks, the wordmark and profession overflow away from it
 when space runs out, and it is drawn above them. The portrait and the wordmark link to
 the home page. The portrait is shown in its own colours and is the fallback
@@ -244,10 +248,23 @@ cache busting in the ignored `_data/generated_icons.json`. On phones the About/C
 above the builder's size, which shrinks on small screens) and the contact icons
 are enlarged for tapping.
 
-**About** and **Clients** open full-screen white dialogs (`assets/js/bio.js`)
+The header has its own background colour (by default the page background),
+across the whole window, and may fade into the page below it:
+`appearance.header_transition` (px, 0 = a sharp edge) and
+`appearance.header_smoothness` (0-100%: an even fade to one soft at both ends,
+smootherstep) feed `.site-header::before`; `appearance.header_line: false`
+hides the line under the header.
+
+**About** and **Clients** open full-screen dialogs (`assets/js/bio.js`)
 with a close button at the top right; Escape also closes them, and `#about` or
 `#clients` in the URL opens them directly. About shows the full name,
-profession, and `artist.bio` (line breaks kept, text selectable). Clients shows
+profession, and `artist.bio` (line breaks kept, text selectable). With a photo
+(`artist.about_photo`, uploaded in the builder, alt text in
+`artist.about_photo_alt`, else the full name) the photo is on the left and the
+text on the right, as in the cover viewer (photo above the text on phones);
+without one the text is centred. The image generator makes the photo's AVIF
+and WebP sizes like artwork (`assets/optimized/site-images/`, keyed
+`assets/images/...` in the variants manifest); it loads when About opens. Clients shows
 the `clients` list from `_config.yml` in order: each entry has a `logo` under
 `/assets/images/` and an optional `name` caption, which is also the logo's alt
 text. The tab is shown when there are clients and it is not switched off on
@@ -257,9 +274,12 @@ the builder's **Об авторе** tab (`clients_tab: false` in `_config.yml`; 
 ## Colours
 
 `_data/colors.yml` lists the colours the builder's **Оформление** tab can
-change: page background, main and secondary text, lines, the hover strip on
-home covers and its text, the cover viewer background, and the shade behind the
-full-screen viewer on project pages. Each sets a CSS variable declared with its
+change, in cards by `group`: page background, main and secondary text, lines,
+the header background, the hover strip on home covers and its text, the About
+background, the cover viewer background, and the shade behind the full-screen
+viewer on project pages. Colours with `match_background` can be «Как фон
+сайта» (they then follow `--color-surface`); its value is the default, and the
+choice is saved as `colors.<id>.match_background` when it differs. Each sets a CSS variable declared with its
 default at the top of `assets/css/styles.css` (a test keeps the two in step).
 Choices are saved as `colors.<id>` in `_config.yml` (`color` as `#rrggbb`,
 `opacity` 0-100 for see-through ones) and become `:root` overrides in
@@ -444,11 +464,14 @@ they fold into a «Меню» button with a drop-down list. The builder has thes
   **Удалённые проекты** under the project list brings back a deleted project
   from `.builder-trash/`.
 - **Об авторе** — what the site's About and Clients dialogs show: name, full
-  name, profession, biography, contacts, and the clients (whether the Clients
+  name, profession, biography, contacts, the About photo (up to 2560px) and its
+  alt text, and the clients (whether the Clients
   tab is shown, and client logos with optional captions, in order, up to 800px
   on the longest side). Old `#clients` builder links open this tab.
 - **Оформление** — the header portrait and wordmark image (up to 1600px),
-  colours, and fonts, sizes and alignment per text place.
+  colours in cards (main colours; header colour, fade and line with a preview;
+  hover strip colours and height with a preview; About background; viewer
+  backgrounds), and fonts, sizes and alignment per text place.
 - **Поиск и статистика** — browser title, search description, the Google
   Analytics ID and the Google Search Console verification code (the whole
   `<meta name="google-site-verification">` tag may be pasted; only its

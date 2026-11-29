@@ -8,8 +8,12 @@ PLACES = [
     {"id": "about_text", "group": "Окно About", "label": "Текст биографии", "font": "Inter", "font_size": 17, "align": "left"},
 ]
 COLORS = [
-    {"id": "background", "label": "Фон сайта", "color": "#ffffff"},
-    {"id": "hover_overlay", "label": "Плашка при наведении на обложку", "color": "#000000", "opacity": 50},
+    {"id": "background", "group": "Основные цвета", "label": "Фон сайта", "color": "#ffffff"},
+    {"id": "header_background", "group": "Шапка", "label": "Фон шапки", "color": "#ffffff", "match_background": True},
+    {"id": "hover_overlay", "group": "Плашка при наведении на обложку", "label": "Цвет плашки", "color": "#000000",
+     "opacity": 50},
+    {"id": "lightbox_shade", "group": "Просмотр картинок", "label": "Фон просмотра на странице проекта",
+     "color": "#000000", "opacity": 70, "match_background": False},
 ]
 
 
@@ -48,7 +52,7 @@ def test_appearance_names_header_colours_and_text_styles() -> None:
 
     assert summarize(config(), after, {}, PLACES, COLORS) == [{"title": "Оформление", "details": [
         "Надпись в шапке: загружена новая картинка",
-        "Плашка при наведении на обложку: #000000, 50% → #3f2a14, 60%",
+        "Плашка при наведении на обложку — Цвет плашки: #000000, 50% → #3f2a14, 60%",
         "Шапка — Вкладки About и Clients: шрифт Tenor Sans → Lora, размер 19 → 24 px",
         "Окно About — Текст биографии: выравнивание слева → по центру",
     ]}]
@@ -155,3 +159,30 @@ def test_clients_tab_switch_is_reported() -> None:
 
     assert flatten(summarize(shown, hidden, {}, PLACES, COLORS)) == ["Клиенты: Вкладка Clients: скрыта"]
     assert flatten(summarize(hidden, shown, {}, PLACES, COLORS)) == ["Клиенты: Вкладка Clients: показывается"]
+
+
+def test_appearance_reports_header_fade_hover_height_and_background_choices() -> None:
+    after = config(
+        colors={"header_background": {"match_background": False, "color": "#f3efe8"},
+                "lightbox_shade": {"match_background": True}},
+        appearance={"header_transition": 80, "header_line": False, "hover_height": 60, "hover_height_unit": "px"},
+    )
+
+    assert summarize(config(), after, {}, PLACES, COLORS) == [{"title": "Оформление", "details": [
+        "Шапка — Фон шапки: как фон сайта → #f3efe8",
+        "Просмотр картинок — Фон просмотра на странице проекта: #000000, 70% → как фон сайта, 70%",
+        "Шапка — переход в фон страницы: 0 px → 80 px",
+        "Шапка — линия под шапкой: скрыта",
+        "Плашка при наведении на обложку — высота: 15% → 60 px",
+    ]}]
+
+
+def test_about_photo_is_reported_with_the_about_fields() -> None:
+    after = config()
+    after["artist"]["about_photo"] = "/assets/images/about-me.webp"
+    after["artist"]["about_photo_alt"] = "Katsiaryna in the studio"
+
+    assert summarize(config(), after, {}, PLACES, COLORS) == [{"title": "Об авторе", "details": [
+        "Описание фото в окне About: добавлено «Katsiaryna in the studio»",
+        "Фото в окне About: добавлено",
+    ]}]

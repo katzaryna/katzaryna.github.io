@@ -568,6 +568,7 @@ def test_site_images_are_stored_by_kind_and_sized_for_their_use(tmp_path: Path) 
 
     wordmark = repository.save_site_image("wordmark", "Katzaryna.png", large.getvalue())
     logo = repository.save_site_image("client", "Kneipp Logo.png", large.getvalue())
+    photo = repository.save_site_image("about", "Me.png", large.getvalue())
 
     assert wordmark == "/assets/images/wordmark-katzaryna.webp"
     assert logo == "/assets/images/client-kneipp-logo.webp"
@@ -575,6 +576,9 @@ def test_site_images_are_stored_by_kind_and_sized_for_their_use(tmp_path: Path) 
         assert image.size == (1600, 533) and image.mode == "RGBA"
     with Image.open(tmp_path / logo.lstrip("/")) as image:
         assert image.size == (800, 267)
+    assert photo == "/assets/images/about-me.webp"
+    with Image.open(tmp_path / photo.lstrip("/")) as image:
+        assert image.size == (2560, 853)
     with pytest.raises(NotFoundError):
         repository.save_site_image("favicon", "x.png", large.getvalue())
 
@@ -600,7 +604,17 @@ def test_header_settings_are_validated_and_tidied(tmp_path: Path) -> None:
     repository.save_config(config)
     assert "clients" not in repository.read_config()
 
-    for bad in ({"clients": [{"logo": "https://example.com/x.png"}]}, {"artist": {"wordmark_image": "../x.webp"}}):
+    config = repository.read_config()
+    config["artist"] = {"name": "K", "about_photo": "/assets/images/about-me.webp", "about_photo_alt": "  Me  "}
+    repository.save_config(config)
+    assert repository.read_config()["artist"] == {"name": "K", "about_photo": "/assets/images/about-me.webp",
+                                                  "about_photo_alt": "Me"}
+    config["artist"] = {"name": "K", "about_photo": "", "about_photo_alt": " "}
+    repository.save_config(config)
+    assert repository.read_config()["artist"] == {"name": "K"}
+
+    for bad in ({"clients": [{"logo": "https://example.com/x.png"}]}, {"artist": {"wordmark_image": "../x.webp"}},
+                {"artist": {"about_photo": "/projects/a/b.webp"}}):
         with pytest.raises(ValueError):
             repository.save_config({**repository.read_config(), **bad})
 
@@ -620,13 +634,14 @@ def test_clients_tab_switch_stores_only_off(tmp_path: Path) -> None:
 def test_content_check_reports_missing_header_images(tmp_path: Path) -> None:
     repository = create_site(tmp_path)
     config = repository.read_config()
-    config["artist"] = {"wordmark_image": "/assets/images/wordmark-gone.webp"}
+    config["artist"] = {"wordmark_image": "/assets/images/wordmark-gone.webp", "about_photo": "/assets/images/about-gone.webp"}
     config["clients"] = [{"logo": "/assets/images/client-gone.webp", "name": "Kneipp"}]
     repository.save_config(config)
 
     problems = repository.check_content([])
 
     assert any("Надпись в шапке" in problem for problem in problems)
+    assert any("Фото в окне About" in problem for problem in problems)
     assert any("Логотип клиента Kneipp" in problem for problem in problems)
 
 

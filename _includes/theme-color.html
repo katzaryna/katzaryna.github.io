@@ -1,0 +1,12 @@
+{%- comment -%}
+  The browser bar colour on phones: the header's own colour, else the page
+  background (builder colours, defaults from _data/colors.yml).
+{%- endcomment -%}
+{%- assign theme_background = site.data.colors | where: "id", "background" | first -%}
+{%- assign theme_color = site.colors.background.color | default: theme_background.color | default: "#ffffff" -%}
+{%- assign theme_header = site.colors.header_background -%}
+{%- if theme_header and theme_header.match_background == false -%}
+  {%- assign theme_header_default = site.data.colors | where: "id", "header_background" | first -%}
+  {%- assign theme_color = theme_header.color | default: theme_header_default.color -%}
+{%- endif -%}
+<meta name="theme-color" content="{{ theme_color }}">

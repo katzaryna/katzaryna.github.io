@@ -8,7 +8,15 @@
   --hover-overlay: color-mix(in srgb, #000 50%, transparent);
   --hover-text: #fff;
   --lightbox-shade: color-mix(in srgb, #000 70%, transparent);
-  --viewer-background: #fff;
+  --header-background: var(--color-surface);
+  --about-background: var(--color-surface);
+  --viewer-background: var(--color-surface);
+
+  /* Header colour fading into the page below it, the line under the header, the hover strip's height (builder). */
+  --header-transition: 0px;
+  --header-smoothness: .5;
+  --header-line: var(--color-line);
+  --hover-height: 15%;
   --page-max-width: 1570px;
   --page-gutter: 46px;
   --portrait-size: 94.77px;
@@ -52,15 +60,51 @@ p, li, .project-description { text-wrap: pretty; }
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--portrait-size) minmax(0, 1fr);
-  grid-template-areas: "brand brand brand";
+  grid-template-areas: "brand brand brand" "tabs tabs tabs";
   align-items: end;
+  row-gap: 4px;
   padding-block: 10px 12px;
-  border-bottom: 1px solid var(--color-line);
+}
+
+/*
+  Header background (builder: Шапка). It spans the whole window (the
+  border-image outset paints beyond the page without making it scroll) and
+  fades into the page background over --header-transition below the header.
+  --header-smoothness (0-1) eases the fade from even (0) to soft at both ends
+  (1, smootherstep). Drawn below everything, so the gallery covers it.
+*/
+.site-header::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 calc(-1 * var(--header-transition));
+  border-image: linear-gradient(
+    in oklab,
+    var(--header-background) calc(100% - var(--header-transition)),
+    color-mix(in oklab, var(--color-surface) calc(12.5% - var(--header-smoothness) * 10.89%), var(--header-background)) calc(100% - var(--header-transition) * 0.875),
+    color-mix(in oklab, var(--color-surface) calc(25% - var(--header-smoothness) * 14.65%), var(--header-background)) calc(100% - var(--header-transition) * 0.75),
+    color-mix(in oklab, var(--color-surface) calc(37.5% - var(--header-smoothness) * 9.98%), var(--header-background)) calc(100% - var(--header-transition) * 0.625),
+    color-mix(in oklab, var(--color-surface) 50%, var(--header-background)) calc(100% - var(--header-transition) * 0.5),
+    color-mix(in oklab, var(--color-surface) calc(62.5% + var(--header-smoothness) * 9.98%), var(--header-background)) calc(100% - var(--header-transition) * 0.375),
+    color-mix(in oklab, var(--color-surface) calc(75% + var(--header-smoothness) * 14.65%), var(--header-background)) calc(100% - var(--header-transition) * 0.25),
+    color-mix(in oklab, var(--color-surface) calc(87.5% + var(--header-smoothness) * 10.89%), var(--header-background)) calc(100% - var(--header-transition) * 0.125),
+    var(--color-surface) 100%
+  ) fill 0 / 0 / 0 100vw;
+  content: "";
+  pointer-events: none;
+}
+
+/* The thin line under the header, as wide as the page. */
+.site-header::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--header-line);
+  content: "";
 }
 .header-tabs {
   position: relative;
   z-index: 1;
-  grid-area: brand;
+  grid-area: tabs;
   justify-self: start;
   display: flex;
   gap: 26px;
@@ -106,10 +150,18 @@ p, li, .project-description { text-wrap: pretty; }
 }
 .wordmark.has-image { line-height: 0; }
 .wordmark-image { display: block; width: auto; max-width: 100%; height: var(--wordmark-height); object-fit: contain; object-position: right center; }
+
+/*
+  The profession ends before the fixed contact icons (top right): on narrower
+  screens it wraps onto a second line instead of running under them.
+*/
 .site-header .artist-description {
+  --brand-gap: 30px;
   grid-column: 3;
   justify-self: start;
-  margin: 0 0 0 30px;
+  max-width: calc(50vw - var(--portrait-size) / 2 - var(--brand-gap) - max(20px, (100vw - var(--page-max-width)) / 2) - 3 * var(--nav-size) - 2 * var(--nav-gap) - 24px);
+  margin: 0 0 0 var(--brand-gap);
+  text-wrap: balance;
   color: var(--color-text);
   font: 400 20px/1.3 "Sedan SC", serif;
   letter-spacing: .02em;
@@ -229,6 +281,8 @@ html:has(.info-dialog[open]) { overflow: hidden; }
   transition: background .15s ease;
 }
 .info-dialog-close:hover { background: #f1f0ec; }
+#about-dialog, #about-dialog::backdrop, #about-dialog .info-dialog-close, #about-dialog .share-link { background: var(--about-background); }
+#about-dialog .info-dialog-close:hover, #about-dialog .share-link:hover { background: color-mix(in srgb, var(--color-text) 6%, var(--about-background)); }
 
 /* Copy-link button beside the close button (About, Clients, artwork viewers). */
 .share-link {
@@ -275,6 +329,34 @@ html:has(.info-dialog[open]) { overflow: hidden; }
   user-select: text;
 }
 .info-dialog-body:focus { outline: none; }
+
+/*
+  About with a photo: the photo on the left, as in the cover viewer, and the
+  text on the right. The photo stays in view while a long text scrolls; it is
+  fitted to its column before it loads (--photo-width, --photo-ratio).
+*/
+.info-dialog.has-photo[open] { grid-template-columns: minmax(0, 1fr) clamp(320px, 38vw, 600px); }
+.info-dialog-photo {
+  position: sticky;
+  top: 0;
+  display: grid;
+  align-self: start;
+  min-width: 0;
+  height: 100dvh;
+  place-items: center;
+  padding: 76px 24px 40px 48px;
+  container-type: size;
+}
+.info-dialog-photo img {
+  display: block;
+  width: min(var(--photo-width), 100cqw, 100cqh * var(--photo-ratio));
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: var(--photo-ratio);
+  background-size: 100% 100%;
+}
+.has-photo .info-dialog-body { width: auto; place-self: center stretch; padding: 96px 64px 64px 32px; }
 .info-dialog-body.is-wide { width: min(900px, calc(100% - 48px)); }
 .info-dialog-title { margin: 0; font: 400 clamp(28px, 4vw, 38px)/1.2 "Sedan SC", serif; letter-spacing: .02em; }
 .info-dialog-role { margin: 10px 0 0; color: var(--color-muted); font: 400 16px/1.4 "Tenor Sans", serif; letter-spacing: .08em; }
@@ -353,7 +435,9 @@ html:has(.info-dialog[open]) { overflow: hidden; }
 .gallery-title {
   position: absolute;
   inset: auto 0 0;
-  min-height: 15%;
+  min-height: var(--hover-height);
+  max-height: 100%;
+  overflow: hidden;
   display: grid;
   place-items: center;
   padding: 6px;
@@ -664,18 +748,24 @@ html:has(.info-dialog[open]) { overflow: hidden; }
 }
 
 @media (max-width: 1100px) {
-  .site-header {
-    grid-template-areas: "brand brand brand" "tabs tabs tabs";
-    row-gap: 8px;
-  }
-  .header-tabs { grid-area: tabs; }
-  .wordmark, .site-header .artist-description { margin-inline: 20px; }
-  .site-header .artist-description { font-size: 17px; }
+  .wordmark { margin-inline: 20px; }
+  .site-header .artist-description { --brand-gap: 20px; font-size: 17px; }
 }
 
 @media (max-width: 760px) {
-  /* The portrait stays centred; the profession gives way to the fixed contact icons. */
-  .wordmark { margin-right: 12px; }
+  /*
+    The portrait on the left with the wordmark to its right, clear of the fixed
+    contact icons; the profession gives way to them.
+  */
+  .header-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-right: calc(3 * var(--nav-size) + 2 * var(--nav-gap) + 12px);
+  }
+  .portrait-link { flex: none; order: -1; width: var(--portrait-size); }
+  .wordmark { min-width: 0; margin: 0; }
+  .wordmark-image { object-position: left center; }
   .site-header .artist-description { display: none; }
   .header-tabs { gap: 20px; }
 
@@ -688,6 +778,10 @@ html:has(.info-dialog[open]) { overflow: hidden; }
   .cover-viewer-image img.has-artwork-size { width: min(var(--artwork-width), 100cqw, 68dvh * var(--artwork-ratio)); }
   .cover-viewer-text { align-self: start; max-height: none; padding: 16px 24px 48px; overflow: visible; }
   .cover-viewer-project { font-size: 24px; }
+  .info-dialog.has-photo[open] { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .info-dialog-photo { position: static; height: auto; padding: 70px 16px 0; container-type: inline-size; }
+  .info-dialog-photo img { width: min(var(--photo-width), 100cqw, 60dvh * var(--photo-ratio)); max-height: 60dvh; }
+  .has-photo .info-dialog-body { width: min(640px, calc(100% - 48px)); place-self: start center; padding-block: 28px 64px; }
   .client { width: calc(50% - 10px); }
   .client-logo { height: 60px; }
 }

@@ -36,7 +36,18 @@
   {% if include.project %}<a class="back-link" href="{{ '/' | relative_url }}">← Gallery</a>{% endif %}
 </header>
 
-<dialog class="info-dialog" id="about-dialog" aria-labelledby="about-dialog-title">
+{%- comment -%}
+  About may have a photo (artist.about_photo, uploaded in the builder): it is
+  shown on the left in responsive AVIF/WebP sizes made by the image generator,
+  the original until they exist, and loads only when About opens.
+{%- endcomment -%}
+{%- assign about_photo = site.artist.about_photo -%}
+{%- if about_photo -%}
+  {%- assign about_photo_key = about_photo | remove_first: "/" -%}
+  {%- assign about_photo_variant = site.data.generated_image_variants[about_photo_key] -%}
+  {%- assign about_photo_alt = site.artist.about_photo_alt | default: full_name | escape -%}
+{%- endif %}
+<dialog class="info-dialog{% if about_photo %} has-photo{% endif %}" id="about-dialog" aria-labelledby="about-dialog-title">
   <button class="info-dialog-close" type="button" aria-label="Close" data-close-dialog>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
   </button>
@@ -44,6 +55,16 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10.5a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>
   </button>
   <span class="share-link-status" role="status" aria-live="polite"></span>
+  {% if about_photo %}
+  <div class="info-dialog-photo"{% if about_photo_variant %} style="--photo-width: {{ about_photo_variant.width }}px; --photo-ratio: {{ about_photo_variant.width }} / {{ about_photo_variant.height }}"{% endif %}>
+    {%- if about_photo_variant.sources %}
+      {%- capture about_photo_style %}{% if about_photo_variant.placeholder %}background-image: url({{ about_photo_variant.placeholder }}){% endif %}{% endcapture %}
+      {% include artwork-picture.html variant=about_photo_variant sizes="(max-width: 760px) calc(100vw - 32px), 60vw" alt=about_photo_alt loading="lazy" style=about_photo_style %}
+    {%- else %}
+    <img src="{{ about_photo | relative_url }}" alt="{{ about_photo_alt }}" loading="lazy">
+    {%- endif %}
+  </div>
+  {% endif %}
   <article class="info-dialog-body" tabindex="-1" autofocus>
     <h2 class="info-dialog-title" id="about-dialog-title">{{ site.artist.full_name | escape }}</h2>
     {% if site.artist.description %}<p class="info-dialog-role">{{ site.artist.description | escape }}</p>{% endif %}

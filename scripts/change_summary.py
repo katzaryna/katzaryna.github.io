@@ -17,6 +17,7 @@ ABOUT_FIELDS = (
     (("artist", "full_name"), "Полное имя"),
     (("artist", "description"), "Профессия"),
     (("artist", "bio"), "Биография"),
+    (("artist", "about_photo_alt"), "Описание фото в окне About"),
     (("artist", "email"), "Email"),
     (("artist", "instagram_url"), "Instagram"),
     (("artist", "linkedin_url"), "LinkedIn"),
@@ -104,9 +105,52 @@ def header_changes(before: dict, after: dict) -> list[str]:
     return details
 
 
+def about_photo_changes(before: dict, after: dict) -> list[str]:
+    old, new = get(before, ("artist", "about_photo")), get(after, ("artist", "about_photo"))
+    if old == new:
+        return []
+    if not new:
+        return ["Фото в окне About: убрано, текст по центру"]
+    return ["Фото в окне About: " + ("загружено новое" if old else "добавлено")]
+
+
+APPEARANCE_LABELS = {
+    "header_transition": "Шапка — переход в фон страницы",
+    "header_smoothness": "Шапка — плавность перехода",
+    "header_line": "Шапка — линия под шапкой",
+}
+
+
+def appearance_changes(before: dict, after: dict) -> list[str]:
+    old, new = before.get("appearance") or {}, after.get("appearance") or {}
+    defaults = {"header_transition": 0, "header_smoothness": 50, "header_line": True,
+                "hover_height": 15, "hover_height_unit": "%"}
+    value = lambda settings, name: settings.get(name, defaults[name])  # noqa: E731
+    details = []
+    units = {"header_transition": " px", "header_smoothness": "%"}
+    for name, label in APPEARANCE_LABELS.items():
+        was, now = value(old, name), value(new, name)
+        if was == now:
+            continue
+        if name == "header_line":
+            details.append(f"{label}: {'показывается' if now else 'скрыта'}")
+        else:
+            details.append(f"{label}: {was}{units[name]} → {now}{units[name]}")
+    height = lambda settings: f"{value(settings, 'hover_height')} {value(settings, 'hover_height_unit')}".replace(" %", "%")  # noqa: E731
+    if height(old) != height(new):
+        details.append(f"Плашка при наведении на обложку — высота: {height(old)} → {height(new)}")
+    return details
+
+
+def color_label(setting: dict) -> str:
+    group = setting.get("group")
+    return setting["label"] if not group or group in ("Основные цвета", setting["label"]) else f"{group} — {setting['label']}"
+
+
 def color_text(setting: dict, value: dict | None) -> str:
     value = value or {}
-    text = value.get("color", setting["color"])
+    match = value.get("match_background", setting.get("match_background", False))
+    text = "как фон сайта" if match else value.get("color", setting["color"])
     if "opacity" in setting:
         text += f", {value.get('opacity', setting['opacity'])}%"
     return text
@@ -115,7 +159,7 @@ def color_text(setting: dict, value: dict | None) -> str:
 def color_changes(before: dict, after: dict, settings: list[dict]) -> list[str]:
     old, new = before.get("colors") or {}, after.get("colors") or {}
     return [
-        f"{setting['label']}: {color_text(setting, old.get(setting['id']))} → {color_text(setting, new.get(setting['id']))}"
+        f"{color_label(setting)}: {color_text(setting, old.get(setting['id']))} → {color_text(setting, new.get(setting['id']))}"
         for setting in settings
         if old.get(setting["id"]) != new.get(setting["id"])
     ]
@@ -325,9 +369,11 @@ def summarize(before_config: dict, after_config: dict, projects: dict[str, dict]
         if group:
             groups.append(group)
     add("Клиенты", client_changes(before_config, after_config))
-    add("Об авторе", field_changes(before_config, after_config, ABOUT_FIELDS))
+    add("Об авторе", field_changes(before_config, after_config, ABOUT_FIELDS)
+        + about_photo_changes(before_config, after_config))
     add("Оформление", header_changes(before_config, after_config)
         + color_changes(before_config, after_config, colors)
+        + appearance_changes(before_config, after_config)
         + text_style_changes(before_config, after_config, places))
     add("Поиск и статистика", field_changes(before_config, after_config, ADVANCED_FIELDS))
     if other_files and not groups:

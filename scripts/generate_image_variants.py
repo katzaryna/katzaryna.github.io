@@ -35,6 +35,7 @@ LIGHTBOX_WEBM_CRF = int(CONFIG["lightbox_webm_crf"])
 LIGHTBOX_MP4_CRF = int(CONFIG["lightbox_mp4_crf"])
 STATIC_FORMATS = {".jpg", ".jpeg", ".png", ".webp"}
 PLACEHOLDER_SIZE = 16
+SITE_IMAGES_OUTPUT = "site-images"
 PLACEHOLDER_QUALITY = 60
 
 
@@ -85,6 +86,21 @@ def round_icon(portrait: Image.Image, size: int, background: str | None = None) 
 
 
 PORTRAIT_SIZE = 192  # Twice the largest header portrait, for sharp Retina screens.
+
+
+def read_site_config() -> dict:
+    site_config = ROOT / "_config.yml"
+    config = yaml.safe_load(site_config.read_text(encoding="utf-8")) if site_config.is_file() else None
+    return config if isinstance(config, dict) else {}
+
+
+def about_photo_source() -> Path | None:
+    """The About dialog's photo (artist.about_photo), if it is a still image in the repository."""
+    photo_path = (read_site_config().get("artist") or {}).get("about_photo") or ""
+    source = (ROOT / str(photo_path).lstrip("/")).resolve()
+    if not photo_path or not source.is_relative_to(ROOT.resolve()) or not source.is_file():
+        return None
+    return source if source.suffix.lower() in STATIC_FORMATS else None
 
 
 def create_site_images() -> dict:
@@ -345,14 +361,9 @@ def create_variants() -> None:
         for project_directory in PROJECTS.iterdir() if project_directory.is_dir()
         for path in unreferenced_images(project_directory)
     }
-    for source in sorted(PROJECTS.rglob("*")):
-        if not source.is_file() or source.suffix.lower() not in STATIC_FORMATS | {".gif"}:
-            continue
-        if source in unused:
-            continue
-
+    def process(source: Path, output_directory: Path) -> None:
+        nonlocal reused, built
         key = source.relative_to(ROOT).as_posix()
-        output_directory = OUTPUT / source.relative_to(PROJECTS).parent / source.stem
         digest = source_digest(source, settings)
         cached = cache.get(key)
         if cached and cached["digest"] == digest and all((ROOT / path).is_file() for path in cached["files"]):
@@ -361,7 +372,7 @@ def create_variants() -> None:
             expected_files.update(ROOT / path for path in cached["files"])
             new_cache[key] = cached
             reused += 1
-            continue
+            return
         before = set(expected_files)
         build_source(source, key, output_directory, ffmpeg, variants, expected_files, xmp)
         new_cache[key] = {
@@ -370,6 +381,20 @@ def create_variants() -> None:
             "files": sorted(path.relative_to(ROOT).as_posix() for path in expected_files - before),
         }
         built += 1
+
+    for source in sorted(PROJECTS.rglob("*")):
+        if not source.is_file() or source.suffix.lower() not in STATIC_FORMATS | {".gif"}:
+            continue
+        if source in unused:
+            continue
+        process(source, OUTPUT / source.relative_to(PROJECTS).parent / source.stem)
+
+    # The photo in the About dialog gets the same sizes as artwork, keyed by its
+    # path (assets/images/...). Site images are named <kind>-..., so they cannot
+    # meet a project image's folder.
+    about_photo = about_photo_source()
+    if about_photo:
+        process(about_photo, OUTPUT / SITE_IMAGES_OUTPUT / about_photo.stem)
 
     for stale_file in OUTPUT.rglob("*") if OUTPUT.exists() else ():
         if not stale_file.is_file() or stale_file.suffix not in {".webp", ".avif", ".webm", ".mp4"}:
