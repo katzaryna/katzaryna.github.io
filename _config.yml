@@ -36,6 +36,10 @@ artist:
   portrait: /assets/images/portrait-logo4.webp
   portrait_alt: Katzaryna
   email: katzaryna@gmail.com
+  # Where she works, for search engines (structured data): city and ISO country code.
+  location:
+    city: Warsaw
+    country: PL
   linkedin_url: https://www.linkedin.com/in/katsiaryna-zarouskaya-9083a5105
   instagram_url: https://www.instagram.com/katzaryna/
   wordmark_image: /assets/images/wordmark-layer-423.webp

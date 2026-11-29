@@ -122,6 +122,17 @@ def test_site_images_are_round_versioned_and_sized(tmp_path, monkeypatch) -> Non
     with Image.open(tmp_path / icons["portrait"].split("?")[0].lstrip("/")) as portrait:
         assert (portrait.format, portrait.size) == ("WEBP", (192, 192))
     assert (icons["wordmark_width"], icons["wordmark_height"]) == (400, 80)
+    # Narrower than 480: one light copy at its own width; the original stays.
+    assert icons["wordmark_sources"] == [{"src": icons["wordmark"], "width": 400}]
+    with Image.open(tmp_path / icons["wordmark"].split("?")[0].lstrip("/")) as wordmark:
+        assert (wordmark.format, wordmark.size, wordmark.mode) == ("WEBP", (400, 80), "RGBA")
+    assert (tmp_path / "assets" / "images" / "name.png").exists()
+
+    Image.new("RGBA", (1600, 400), (0, 0, 0, 0)).save(tmp_path / "assets" / "images" / "name.png")
+    icons = generator.create_site_images()
+    assert [source["width"] for source in icons["wordmark_sources"]] == [480, 720]
+    with Image.open(tmp_path / icons["wordmark"].split("?")[0].lstrip("/")) as wordmark:
+        assert wordmark.size == (720, 180)
 
     (tmp_path / "_config.yml").write_text("artist: {}\n", encoding="utf-8")
     assert generator.create_site_images() == {}

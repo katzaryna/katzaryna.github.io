@@ -86,6 +86,9 @@ def round_icon(portrait: Image.Image, size: int, background: str | None = None) 
 
 
 PORTRAIT_SIZE = 192  # Twice the largest header portrait, for sharp Retina screens.
+# The header wordmark is at most about 240 CSS px wide: 480 covers phones (3x)
+# and Retina screens, 720 the widest at 3x. The original stays as uploaded.
+WORDMARK_WIDTHS = (480, 720)
 
 
 def read_site_config() -> dict:
@@ -106,7 +109,8 @@ def about_photo_source() -> Path | None:
 def create_site_images() -> dict:
     """Images made from the header settings, listed in _data/generated_site_images.json:
     round favicons and a light WebP of the portrait (artist.portrait), with a version
-    for cache busting, and the wordmark image's size so the header does not shift."""
+    for cache busting, and light WebP sizes of the wordmark (artist.wordmark_image,
+    for a srcset) with its size so the header does not shift. The originals stay."""
     icons_directory = OUTPUT / "icons"
     icon_manifest = MANIFEST.with_name("generated_site_images.json")
     site_config = ROOT / "_config.yml"
@@ -135,7 +139,17 @@ def create_site_images() -> dict:
     wordmark = (ROOT / wordmark_path.lstrip("/")).resolve()
     if wordmark_path and wordmark.is_relative_to(ROOT.resolve()) and wordmark.is_file():
         with Image.open(wordmark) as opened:
-            icons["wordmark_width"], icons["wordmark_height"] = ImageOps.exif_transpose(opened).size
+            image = color_manage_image(ImageOps.exif_transpose(opened)).convert("RGBA")
+        icons["wordmark_width"], icons["wordmark_height"] = image.size
+        wordmark_version = hashlib.sha256(wordmark.read_bytes() + Path(__file__).read_bytes()).hexdigest()[:10]
+        sources = []
+        for width in sorted({min(width, image.width) for width in WORDMARK_WIDTHS}):
+            output = icons_directory / f"wordmark-{width}.webp"
+            height = max(1, round(image.height * width / image.width))
+            image.resize((width, height), Image.Resampling.LANCZOS).save(output, "WEBP", quality=WEBP_QUALITY, method=6)
+            sources.append({"src": "/" + output.relative_to(ROOT).as_posix() + f"?v={wordmark_version}", "width": width})
+        icons["wordmark"] = sources[-1]["src"]
+        icons["wordmark_sources"] = sources
     icon_manifest.write_text(json.dumps(icons, indent=2) + "\n")
     return icons
 
