@@ -14,10 +14,14 @@
 {%- assign header_portrait = header_images.portrait | default: site.artist.portrait -%}
 {%- assign full_name = site.artist.full_name | default: site.artist.name %}
 <header class="site-header page{% if include.project %} project-header{% endif %}">
-  <nav class="header-tabs" aria-label="About the artist">
-    <button class="header-tab" type="button" aria-haspopup="dialog" aria-controls="about-dialog" data-open-dialog="about-dialog">About</button>
-    {% if show_clients %}<button class="header-tab" type="button" aria-haspopup="dialog" aria-controls="clients-dialog" data-open-dialog="clients-dialog">Clients</button>{% endif %}
-  </nav>
+  {%- comment -%} Tabs and the back link lie over the header's bottom edge (styles.css). {%- endcomment %}
+  <div class="header-actions">
+    <nav class="header-tabs" aria-label="About the artist">
+      <button class="header-tab" type="button" aria-haspopup="dialog" aria-controls="about-dialog" data-open-dialog="about-dialog">About</button>
+      {% if show_clients %}<button class="header-tab" type="button" aria-haspopup="dialog" aria-controls="clients-dialog" data-open-dialog="clients-dialog">Clients</button>{% endif %}
+    </nav>
+    {% if include.project %}<a class="back-link" href="{{ '/' | relative_url }}">← Gallery</a>{% endif %}
+  </div>
   <div class="header-brand">
     {% unless include.project %}<h1 class="wordmark-heading">{% endunless %}
     <a class="wordmark{% if site.artist.wordmark_image %} has-image{% endif %}" href="{{ '/' | relative_url }}">
@@ -33,7 +37,6 @@
     </a>
     {% if site.artist.description %}<p class="artist-description">{{ site.artist.description | escape }}</p>{% endif %}
   </div>
-  {% if include.project %}<a class="back-link" href="{{ '/' | relative_url }}">← Gallery</a>{% endif %}
 </header>
 
 {%- comment -%}
@@ -86,11 +89,16 @@
     {%- endif %}
   </div>
   {% endif %}
-  <article class="info-dialog-body" tabindex="-1" autofocus>
-    <h2 class="info-dialog-title" id="about-dialog-title">{{ site.artist.full_name | escape }}</h2>
-    {% if site.artist.description %}<p class="info-dialog-role">{{ site.artist.description | escape }}</p>{% endif %}
-    <span class="info-dialog-rule" aria-hidden="true"></span>
-    <p class="info-dialog-text">{{ site.artist.bio | escape | strip | newline_to_br }}</p>
+  {%- comment -%}
+    The texts look like the cover viewer's captions and share their builder
+    styles (Просмотр обложки и окно About): name like the project title,
+    profession like the illustration title, biography like the description.
+  {%- endcomment %}
+  <article class="info-dialog-body is-captions" tabindex="-1" autofocus>
+    <h2 class="cover-viewer-project" id="about-dialog-title">{{ site.artist.full_name | escape }}</h2>
+    {% if site.artist.description %}<p class="cover-viewer-image-title">{{ site.artist.description | escape }}</p>{% endif %}
+    <span class="cover-viewer-rule" aria-hidden="true"></span>
+    <p class="cover-viewer-description">{{ site.artist.bio | escape | strip }}</p>
   </article>
 </dialog>
 

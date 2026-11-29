@@ -260,12 +260,6 @@ text_styles:
   header_tabs:
     font: Charis SIL
     font_size: 16
-  about_text:
-    font: Charis SIL
-    font_size: 17
-  about_role:
-    font_size: 22
-    align: left
   home_caption:
     font: Charis SIL
     font_size: 16
@@ -279,8 +273,6 @@ text_styles:
     font: Charis SIL
   project_description:
     font: Charis SIL
-  about_name:
-    align: left
 clients_tab: false
 search_console:
   verification: Sy8zl0UuITLzST_GzsAntsXppMuPEivvF4btiIqTCeM

@@ -49,6 +49,9 @@ SITE_IMAGES_DIRECTORY = Path("assets") / "images"
 TRASH_DIRECTORY = ".builder-trash"
 FONT_CATALOG_CACHE = Path(".builder-cache") / "google-fonts.json"
 TEXT_ALIGNMENTS = ("left", "center", "right")
+# Text places that no longer exist; saved choices for them are dropped quietly.
+# The About window now takes the cover viewer's styles.
+RETIRED_TEXT_PLACES = {"about_name", "about_role", "about_text"}
 COLORS_DATA = Path("_data") / "colors.yml"
 HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}\Z")
 TEXT_SIZE_RANGE = (8, 200)
@@ -795,6 +798,8 @@ class SiteRepository:
         installed = {font["family"] for font in fonts.load_fonts(self.root)}
         normalized = {}
         for place_id, style in styles.items():
+            if place_id in RETIRED_TEXT_PLACES:
+                continue
             place = places.get(place_id)
             if place is None or not isinstance(style, dict):
                 raise ValueError(f"Unknown text place: {place_id}.")

@@ -22,6 +22,7 @@
   --portrait-size: 94.77px;
   --nav-size: 38.4px;
   --nav-gap: 8px;
+  --nav-top: 16px;
   color-scheme: light;
   font-family: Arial, Helvetica, sans-serif;
   color: var(--color-text);
@@ -48,23 +49,31 @@ h2, p { margin-top: 0; }
   Line breaking: headings and short captions get lines of even length; longer
   text avoids a lone last word. Long words hyphenate on phones (lang="en").
 */
-h1, h2, h3, figcaption, .gallery-title, .info-dialog-role, .cover-viewer-image-title, .client-name { text-wrap: balance; }
+h1, h2, h3, figcaption, .gallery-title, .cover-viewer-image-title, .client-name { text-wrap: balance; }
 p, li, .project-description { text-wrap: pretty; }
 
 @media (max-width: 440px) {
-  .info-dialog-text, .cover-viewer-description, .project-description { hyphens: auto; }
+  .cover-viewer-description, .project-description { hyphens: auto; }
 }
 
+/*
+  The portrait, the wordmark and the profession sit in the vertical middle of
+  the header. The tabs (and the back link on project pages) lie over its
+  bottom edge, so they never make the header taller; the wordmark keeps clear
+  of them (--tabs-reserve).
+*/
 .site-header {
   --wordmark-height: calc(var(--portrait-size) * .92);
+  --brand-gap: 30px;
+  --tabs-reserve: 70px;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--portrait-size) minmax(0, 1fr);
-  grid-template-areas: "brand brand brand" "tabs tabs tabs";
-  align-items: end;
-  row-gap: 4px;
-  padding-block: 10px 12px;
+  align-items: center;
+  padding-block: 16px;
 }
+.site-header:has(.header-tab + .header-tab) { --tabs-reserve: 150px; }
+.header-actions { display: contents; }
 
 /*
   Header background (builder: Шапка). It spans the whole window (the
@@ -102,10 +111,10 @@ p, li, .project-description { text-wrap: pretty; }
   content: "";
 }
 .header-tabs {
-  position: relative;
+  position: absolute;
   z-index: 1;
-  grid-area: tabs;
-  justify-self: start;
+  bottom: 4px;
+  left: 0;
   display: flex;
   gap: 26px;
 }
@@ -123,7 +132,7 @@ p, li, .project-description { text-wrap: pretty; }
 .header-tab:hover, .header-tab[aria-expanded="true"] { text-decoration-color: currentColor; }
 .header-tab:focus-visible { outline: 2px solid #222; outline-offset: 4px; }
 .header-brand {
-  grid-area: brand;
+  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: subgrid;
   align-items: center;
@@ -141,7 +150,7 @@ p, li, .project-description { text-wrap: pretty; }
 .wordmark {
   grid-column: 1;
   justify-self: end;
-  margin-right: 30px;
+  margin-right: var(--brand-gap);
   color: var(--color-text);
   font: 400 calc(1.15 * clamp(44px, 7vw, 76px))/1 Whisper, cursive;
   letter-spacing: -.045em;
@@ -149,14 +158,20 @@ p, li, .project-description { text-wrap: pretty; }
   white-space: nowrap;
 }
 .wordmark.has-image { line-height: 0; }
-.wordmark-image { display: block; width: auto; max-width: 100%; height: var(--wordmark-height); object-fit: contain; object-position: right center; }
+.wordmark-image {
+  display: block;
+  width: auto;
+  max-width: calc(50vw - var(--portrait-size) / 2 - max(var(--page-gutter) / 2, (100vw - var(--page-max-width)) / 2) - var(--brand-gap) - var(--tabs-reserve));
+  height: var(--wordmark-height);
+  object-fit: contain;
+  object-position: right center;
+}
 
 /*
   The profession ends before the fixed contact icons (top right): on narrower
   screens it wraps onto a second line instead of running under them.
 */
 .site-header .artist-description {
-  --brand-gap: 30px;
   grid-column: 3;
   justify-self: start;
   max-width: calc(50vw - var(--portrait-size) / 2 - var(--brand-gap) - max(20px, (100vw - var(--page-max-width)) / 2) - 3 * var(--nav-size) - 2 * var(--nav-gap) - 24px);
@@ -169,7 +184,7 @@ p, li, .project-description { text-wrap: pretty; }
 .social-nav {
   position: fixed;
   z-index: 10;
-  top: 16px;
+  top: var(--nav-top);
   right: max(20px, calc((100vw - var(--page-max-width)) / 2));
   display: flex;
   flex-direction: row;
@@ -384,9 +399,10 @@ html:has(.info-dialog[open]) { overflow: hidden; }
 }
 .info-dialog-body.is-wide { width: min(900px, calc(100% - 48px)); }
 .info-dialog-title { margin: 0; font: 400 clamp(28px, 4vw, 38px)/1.2 "Sedan SC", serif; letter-spacing: .02em; }
-.info-dialog-role { margin: 10px 0 0; color: var(--color-muted); font: 400 16px/1.4 "Tenor Sans", serif; letter-spacing: .08em; }
 .info-dialog-rule { display: block; width: 56px; height: 1px; margin: 30px auto 32px; background: var(--color-line); }
-.info-dialog-text { margin: 0; font: 400 17px/1.8 Inter, system-ui, sans-serif; text-align: left; overflow-wrap: break-word; }
+
+/* About's texts are styled like the cover viewer's captions (see .cover-viewer-project below). */
+.info-dialog-body.is-captions { text-align: left; }
 .client-list {
   display: flex;
   flex-wrap: wrap;
@@ -479,9 +495,6 @@ html:has(.info-dialog[open]) { overflow: hidden; }
 .gallery-link:hover .gallery-title,
 .gallery-link:focus-visible .gallery-title { opacity: 1; visibility: visible; }
 
-.project-header {
-  align-items: center;
-}
 .project-header .back-link { position: absolute; right: 0; bottom: 8px; }
 .project-header a, .site-footer a { text-decoration: none; }
 .site-footer-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
@@ -742,10 +755,10 @@ html:has(.info-dialog[open]) { overflow: hidden; }
 @media (max-width: 760px) {
   :root { --page-gutter: 42px; }
   .page { width: min(calc(100% - var(--page-gutter)), 570px); }
-  :root { --portrait-size: 51.76px; }
+  :root { --portrait-size: 64px; }
   .wordmark { font-size: calc(1.15 * clamp(34px, 9vw, 52px)); }
-  .social-nav { top: 12px; gap: 6px; }
-  :root { --nav-size: 36px; --nav-gap: 6px; }
+  .social-nav { gap: 6px; }
+  :root { --nav-size: 36px; --nav-gap: 6px; --nav-top: 12px; }
   .email-contact svg { width: 20.4px; }
   .linkedin-link svg, .instagram-link svg { width: 19.2px; }
   .gallery.home-gallery {
@@ -773,39 +786,75 @@ html:has(.info-dialog[open]) { overflow: hidden; }
 }
 
 @media (max-width: 1100px) {
-  .wordmark { margin-inline: 20px; }
-  .site-header .artist-description { --brand-gap: 20px; font-size: 17px; }
+  .site-header { --brand-gap: 20px; }
+  .site-header .artist-description { font-size: 17px; }
 }
 
 @media (max-width: 760px) {
   /*
-    The portrait on the left with the wordmark to its right, clear of the fixed
-    contact icons; the profession gives way to them.
+    The portrait on the left with the wordmark to its right, as large as the
+    room before the fixed contact icons allows; the profession gives way to
+    them. The tabs (and the back link) sit at the bottom right, under the
+    icons, so the header is as tall as the icons with the tabs below them.
   */
+  .site-header {
+    --actions-reserve: 0px;
+    min-height: calc(var(--nav-top) + var(--nav-size) + 44px);
+    padding-block: 8px;
+  }
+  .site-header:has(.header-tab + .header-tab), .project-header { --actions-reserve: 140px; }
+  .project-header:has(.header-tab + .header-tab) { --actions-reserve: 220px; }
   .header-brand {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding-right: calc(3 * var(--nav-size) + 2 * var(--nav-gap) + 12px);
+    padding-right: calc(max(3 * var(--nav-size) + 2 * var(--nav-gap), var(--actions-reserve)) + 12px);
   }
   .portrait-link { flex: none; order: -1; width: var(--portrait-size); }
-  .wordmark { min-width: 0; margin: 0; }
-  .wordmark-image { object-position: left center; }
+  .wordmark { flex: 1 1 0; min-width: 0; margin: 0; }
+  .wordmark-image {
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: calc(var(--nav-top) + var(--nav-size) + 28px);
+    object-position: left center;
+  }
   .site-header .artist-description { display: none; }
+  .header-actions {
+    position: absolute;
+    z-index: 1;
+    right: 0;
+    bottom: 2px;
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+  }
+  .header-tabs, .project-header .back-link { position: static; }
   .header-tabs { gap: 20px; }
 
   /* Larger than the builder's size, which shrinks to 70% on small screens: easy to tap. */
   .header-tabs .header-tab { padding-block: 6px; font-size: 18px; }
   .client-list { gap: 32px 20px; }
   .cover-viewer[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: max-content max-content; align-content: start; overflow-y: auto; }
-  .cover-viewer-image { min-height: auto; padding: 70px 16px 8px; container-type: inline-size; }
-  .cover-viewer-image img { max-height: 68dvh; }
-  .cover-viewer-image img.has-artwork-size { width: min(var(--artwork-width), 100cqw, 68dvh * var(--artwork-ratio)); }
+
+  /*
+    Phones: the whole picture fits the screen under the close button, even
+    with the browser's bars shown (svh), and the first line of the text shows
+    below it. The max sizes keep it whole in browsers that cannot work out
+    the width (no svh).
+  */
+  .cover-viewer-image { min-height: auto; padding: 70px 16px 8px; container-type: normal; }
+  .cover-viewer-image img, .cover-viewer-image img.has-artwork-size, .info-dialog-photo img {
+    max-width: 100%;
+    max-height: calc(100vh - 126px);
+    max-height: calc(100svh - 126px);
+  }
+  .cover-viewer-image img.has-artwork-size { width: min(var(--artwork-width), 100vw - 32px, (100svh - 126px) * var(--artwork-ratio)); }
   .cover-viewer-text { align-self: start; max-height: none; padding: 16px 24px 48px; overflow: visible; }
   .cover-viewer-project { font-size: 24px; }
   .info-dialog.has-photo[open] { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .info-dialog-photo { position: static; height: auto; padding: 70px 16px 0; container-type: inline-size; }
-  .info-dialog-photo img { width: min(var(--photo-width), 100cqw, 60dvh * var(--photo-ratio)); max-height: 60dvh; }
+  .info-dialog-photo { position: static; height: auto; padding: 70px 16px 0; container-type: normal; }
+  .info-dialog-photo img { width: min(var(--photo-width), 100vw - 32px, (100svh - 126px) * var(--photo-ratio)); }
   .has-photo .info-dialog-body { width: min(640px, calc(100% - 48px)); place-self: start center; padding-block: 28px 64px; }
   .info-dialog.is-photo-below .info-dialog-photo { order: 1; padding: 0 16px 56px; }
   .info-dialog.is-photo-below .info-dialog-body { padding-block: 76px 28px; }
@@ -820,11 +869,11 @@ html:has(.info-dialog[open]) { overflow: hidden; }
 
 @media (max-width: 440px) {
   :root { --page-gutter: 40px; }
-  :root { --portrait-size: 40.1px; }
+  :root { --portrait-size: clamp(48px, 15vw, 60px); }
   .page { width: calc(100% - var(--page-gutter)); }
   .wordmark { font-size: calc(1.15 * clamp(29px, 8vw, 38px)); }
-  .social-nav { top: 10px; gap: 5px; }
-  :root { --nav-size: 34px; --nav-gap: 5px; }
+  .social-nav { gap: 5px; }
+  :root { --nav-size: 34px; --nav-gap: 5px; --nav-top: 10px; }
   .email-contact svg { width: 19.2px; }
   .linkedin-link svg, .instagram-link svg { width: 18px; }
   .email-contact .email-address { font-size: 10px; }
@@ -834,7 +883,6 @@ html:has(.info-dialog[open]) { overflow: hidden; }
   .project-works.is-grid figure { grid-column: 1; grid-row: auto; }
   .project-works.is-grid img, .project-works.is-grid video { height: auto; max-height: calc(100svh - 200px); }
   .project-works img, .project-works video { max-height: calc(100svh - 200px); }
-  .project-header { padding-block: 18px; }
   .project-page { padding-block: 18px 46px; }
   .site-footer { flex-direction: column; gap: 8px; }
 }
