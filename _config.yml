@@ -34,19 +34,19 @@ artist:
     editorial illustration, packaging concepts and visual storytelling, with a particular interest in
     beauty, wellness and lifestyle brands. Combining decorative detail with engaging narratives, she brings
     a distinctive visual identity to both print and commercial projects.
-  portrait: /assets/images/avatar.png
+  portrait: /assets/images/portrait-logo4.webp
   portrait_alt: Katzaryna
   email: katzaryna@gmail.com
   linkedin_url: https://www.linkedin.com/in/katsiaryna-zarouskaya-9083a5105
   instagram_url: https://www.instagram.com/katzaryna/
-  wordmark_image: /assets/images/wordmark-screenshot-2026-11-11-at-02-14-31-2.webp
+  wordmark_image: /assets/images/wordmark-layer-4-2.webp
 home_gallery:
   compact: false
   gap: 20px
   single_page: true
   covers:
     - project: book-covers
-      file: img-0581-2.webp
+      file: img-0586.webp
       crop: false
       crop_x: 50
       crop_y: 50
@@ -55,7 +55,7 @@ home_gallery:
       width: 3.0043
       height: 4.4204
     - project: book-covers
-      file: img-0505-2.webp
+      file: img-0589.webp
       crop: false
       crop_x: 50
       crop_y: 50
@@ -64,7 +64,7 @@ home_gallery:
       width: 3.0
       height: 4.4139
     - project: book-covers
-      file: img-0544.webp
+      file: img-0588.webp
       crop: false
       crop_x: 50
       crop_y: 63.44
@@ -227,7 +227,7 @@ home_gallery:
       crop_x: 70.85
       crop_y: 50
     - project: westin-holiday
-      file: img-0568.webp
+      file: img-0590.webp
       x: 0
       y: 0
       width: 4.1069

@@ -5,7 +5,7 @@ description: Fully Illustrated Lifestyle Book Covers Celebrating the Beauty of E
 permalink: /projects/book-covers/
 gallery_columns: 6
 images:
-- file: img-0544.webp
+- file: img-0588.webp
   alt: 'Book cover “a day Outdoors”: a girl with a ribbon in her hair rides a red bicycle along a winding path through a meadow of yellow flowers towards pink sunset hills'
   cover: true
   span_columns: 2
@@ -14,7 +14,7 @@ images:
 
 
     The accompanying spot illustrations extend these themes through small everyday rituals, moments of rest, friendship and simple pleasures. Together, they create a colourful and inviting world that celebrates the beauty of ordinary life.'
-- file: img-0505-2.webp
+- file: img-0589.webp
   alt: 'Book cover “a day at Home”: a girl sits cross-legged on a soft orange sofa playing the guitar, a Dalmatian lies on the rug beside a tea cup, an open notebook and a stack of books'
   cover: true
   span_columns: 2
@@ -23,7 +23,7 @@ images:
 
 
     The accompanying spot illustrations extend these themes through small everyday rituals, moments of rest, friendship and simple pleasures. Together, they create a colourful and inviting world that celebrates the beauty of ordinary life.'
-- file: img-0581-2.webp
+- file: img-0586.webp
   alt: 'Book cover “a day Together”: three friends picnic on a red blanket in a green mountain meadow, talking and laughing, with a backpack and a thermos beside them'
   cover: true
   span_columns: 2
