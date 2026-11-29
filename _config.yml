@@ -39,7 +39,7 @@ artist:
   linkedin_url: https://www.linkedin.com/in/katsiaryna-zarouskaya-9083a5105
   instagram_url: https://www.instagram.com/katzaryna/
   wordmark_image: /assets/images/wordmark-layer-423.webp
-  about_photo: /assets/images/about-img-6091.webp
+  about_photo: /assets/images/about-photo-2026-11-29-21-34-35.webp
 home_gallery:
   compact: false
   gap: 20px
@@ -137,8 +137,8 @@ home_gallery:
       height: 4.4204
     - project: book-covers
       file: img-0551.webp
-      x: 9.2999
-      y: 8.5798
+      x: 9.2967
+      y: 8.9061
       width: 2.5309
       height: 3.0785
       crop: false
@@ -146,46 +146,46 @@ home_gallery:
       crop_y: 50
     - project: book-covers
       file: img-0582.webp
-      crop: false
+      crop: true
       crop_x: 50
       crop_y: 50
       x: 9.2999
-      y: 11.6583
-      width: 2.7001
-      height: 3.3288
+      y: 11.9922
+      width: 2.5297
+      height: 3.1963
     - project: book-covers
       file: img-0550.webp
-      x: 0.0911
+      x: 0
       y: 12.9937
-      width: 2.1769
-      height: 2.1769
+      width: 2.1314
+      height: 2.1508
       crop: false
       crop_x: 50
       crop_y: 50
     - project: book-covers
       file: img-0548.webp
-      x: 2.268
+      x: 2.1314
       y: 12.9937
-      width: 2.1769
-      height: 2.1769
+      width: 2.1314
+      height: 2.1508
       crop: false
       crop_x: 50
       crop_y: 50
     - project: book-covers
       file: img-0583.webp
-      x: 4.4449
-      y: 13.0002
-      width: 2.6781
-      height: 2.1769
+      x: 4.2628
+      y: 13.0001
+      width: 2.6222
+      height: 2.1509
       crop: false
       crop_x: 50
       crop_y: 50
     - project: book-covers
       file: img-0546.webp
-      x: 7.123
-      y: 13.0002
-      width: 2.1769
-      height: 2.1769
+      x: 6.885
+      y: 13.0001
+      width: 2.1314
+      height: 2.1509
       crop: false
       crop_x: 50
       crop_y: 50
@@ -283,3 +283,5 @@ colors:
     match_background: false
   viewer_background:
     match_background: false
+about_layout:
+  photo_width: 30
