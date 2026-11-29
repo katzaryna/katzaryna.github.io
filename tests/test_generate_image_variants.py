@@ -144,3 +144,34 @@ def test_avif_variants_carry_the_rights_metadata(tmp_path, monkeypatch) -> None:
     with Image.open(tmp_path / "out" / "480.avif") as avif:
         xmp = avif.info.get("xmp") or b""
     assert b"Ann Artist" in xmp and b"DMI-PROHIBITED-EXCEPTSEARCHENGINEINDEXING" in xmp
+
+
+def test_about_photo_gets_responsive_variants(tmp_path, monkeypatch, capsys) -> None:
+    import json
+    import shutil
+
+    from scripts import generate_image_variants as generator
+
+    root = tmp_path
+    (root / "config").mkdir()
+    shutil.copy(generator.ROOT / "config" / "image_optimization.toml", root / "config")
+    (root / "projects").mkdir()
+    (root / "assets" / "images").mkdir(parents=True)
+    Image.new("RGB", (1200, 1600), "green").save(root / "assets" / "images" / "about-me.webp")
+    (root / "_config.yml").write_text("artist:\n  about_photo: /assets/images/about-me.webp\n", encoding="utf-8")
+    monkeypatch.setattr(generator, "ROOT", root)
+    monkeypatch.setattr(generator, "PROJECTS", root / "projects")
+    monkeypatch.setattr(generator, "OUTPUT", root / "assets" / "optimized")
+    monkeypatch.setattr(generator, "MANIFEST", root / "_data" / "variants.json")
+    monkeypatch.setattr(generator, "CACHE", root / "assets" / "optimized" / ".build-cache.json")
+    monkeypatch.setattr(generator, "settings_fingerprint", lambda: "settings")
+
+    generator.create_variants()
+
+    entry = json.loads((root / "_data" / "variants.json").read_text())["assets/images/about-me.webp"]
+    assert (entry["width"], entry["height"]) == (1200, 1600)
+    assert [source["width"] for source in entry["sources"]] == [480, 720, 1080, 1200]
+    assert entry["sources"][0]["avif"] == "/assets/optimized/site-images/about-me/480.avif"
+    assert (root / "assets" / "optimized" / "site-images" / "about-me" / "1200.webp").is_file()
+    generator.create_variants()
+    assert "0 built, 1 unchanged" in capsys.readouterr().out.splitlines()[-1]

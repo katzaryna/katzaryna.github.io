@@ -53,7 +53,7 @@ COLORS_DATA = Path("_data") / "colors.yml"
 HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}\Z")
 TEXT_SIZE_RANGE = (8, 200)
 # Site-wide images uploaded from the settings: kind -> longest side in pixels.
-SITE_IMAGE_KINDS = {"portrait": 2560, "wordmark": 1600, "client": 800}
+SITE_IMAGE_KINDS = {"portrait": 2560, "wordmark": 1600, "client": 800, "about": 2560}
 SITE_IMAGE_PATH = re.compile(r"/assets/images/[^/]+\Z")
 TRASH_NAME = re.compile(r"(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*)-(?P<stamp>\d{8}-\d{6})")
 THUMBNAIL_DIRECTORY = Path(".builder-cache") / "thumbnails"
@@ -354,6 +354,18 @@ def normalize_header_settings(config: dict) -> None:
             artist.pop("wordmark_image", None)
         elif not isinstance(wordmark, str) or not SITE_IMAGE_PATH.match(wordmark):
             raise ValueError("The header wordmark must be an image under /assets/images.")
+        photo = artist.get("about_photo")
+        if photo in (None, ""):
+            artist.pop("about_photo", None)
+        elif not isinstance(photo, str) or not SITE_IMAGE_PATH.match(photo):
+            raise ValueError("The About photo must be an image under /assets/images.")
+        alt = artist.get("about_photo_alt")
+        if alt is not None and not isinstance(alt, str):
+            raise ValueError("The About photo description must be text.")
+        if not (alt or "").strip():
+            artist.pop("about_photo_alt", None)
+        else:
+            artist["about_photo_alt"] = alt.strip()
     # The Clients tab is on by default; only switching it off is stored.
     clients_tab = config.get("clients_tab", True)
     if not isinstance(clients_tab, bool):
@@ -380,6 +392,63 @@ def normalize_header_settings(config: dict) -> None:
         config["clients"] = normalized
     else:
         config.pop("clients", None)
+
+
+# Builder look settings (Оформление) in _config.yml appearance: name -> default.
+APPEARANCE_DEFAULTS = {
+    "header_transition": 0,    # px of fade from the header colour into the page
+    "header_smoothness": 50,   # %: 0 an even fade, 100 soft at both ends
+    "header_line": True,       # the thin line under the header
+    "hover_height": 15,        # least height of the strip over a hovered cover
+    "hover_height_unit": "%",  # of the cover's height, or px
+}
+APPEARANCE_RANGES = {"header_transition": (0, 400), "header_smoothness": (0, 100)}
+HOVER_HEIGHT_RANGES = {"%": (0, 100), "px": (0, 600)}
+
+
+def normalize_appearance(config: dict) -> None:
+    """Check the header fade, header line and hover strip height; keep only values that differ
+    from the defaults (a height in px is always kept with its unit)."""
+    settings = config.get("appearance")
+    if settings is None:
+        return
+    if not isinstance(settings, dict):
+        raise ValueError("appearance must be a settings object.")
+    unknown = set(settings) - set(APPEARANCE_DEFAULTS)
+    if unknown:
+        raise ValueError(f"Unknown appearance setting: {sorted(unknown)[0]}.")
+    unit = settings.get("hover_height_unit", "%")
+    if unit not in HOVER_HEIGHT_RANGES:
+        raise ValueError("The hover strip height is in % or px.")
+    ranges = {**APPEARANCE_RANGES, "hover_height": HOVER_HEIGHT_RANGES[unit]}
+    normalized = {}
+    for name, default in APPEARANCE_DEFAULTS.items():
+        value = settings.get(name)
+        if value in (None, ""):
+            continue
+        if isinstance(default, bool):
+            if not isinstance(value, bool):
+                raise ValueError(f"{name} must be true or false.")
+        elif name in ranges:
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError(f"{name} must be a number.")
+            low, high = ranges[name]
+            if not low <= value <= high:
+                raise ValueError(f"Значение должно быть от {low} до {high}.")
+            value = int(value) if float(value).is_integer() else round(float(value), 1)
+        normalized[name] = value
+    if normalized.get("hover_height_unit") == "px":
+        normalized.setdefault("hover_height", 48)
+    else:
+        normalized.pop("hover_height_unit", None)
+    normalized = {
+        name: value for name, value in normalized.items()
+        if value != APPEARANCE_DEFAULTS[name] or (name == "hover_height" and unit == "px")
+    }
+    if normalized:
+        config["appearance"] = normalized
+    else:
+        config.pop("appearance", None)
 
 
 def home_cover_layout(cover: dict) -> dict:
@@ -636,6 +705,12 @@ class SiteRepository:
                 if not isinstance(color, str) or not HEX_COLOR.match(color):
                     raise ValueError(f"Цвет должен быть в виде #rrggbb, а не {color!r}.")
                 entry["color"] = color.lower()
+            match = value.get("match_background")
+            if match is not None:
+                if "match_background" not in setting or not isinstance(match, bool):
+                    raise ValueError(f"«Как фон сайта» is not available for {color_id}.")
+                if match != setting["match_background"]:
+                    entry["match_background"] = match
             opacity = value.get("opacity")
             if opacity not in (None, ""):
                 if "opacity" not in setting:
@@ -717,6 +792,7 @@ class SiteRepository:
         validate_home_gallery_references(config, self.list_projects())
         normalize_header_settings(config)
         normalize_search_console(config)
+        normalize_appearance(config)
         self._normalize_colors(config)
         self._normalize_text_styles(config)
         atomic_write(self.config_path, dump_config(config))
@@ -843,6 +919,7 @@ class SiteRepository:
         validate_home_gallery_references(config, all_projects)
         normalize_header_settings(config)
         normalize_search_console(config)
+        normalize_appearance(config)
         self._normalize_colors(config)
         self._normalize_text_styles(config)
         files[self.config_path] = dump_config(config)
@@ -906,7 +983,11 @@ class SiteRepository:
             config = None
         if config is not None:
             artist = config.get("artist") or {}
-            referenced = [("Портрет", artist.get("portrait")), ("Надпись в шапке", artist.get("wordmark_image"))]
+            referenced = [
+                ("Портрет", artist.get("portrait")),
+                ("Надпись в шапке", artist.get("wordmark_image")),
+                ("Фото в окне About", artist.get("about_photo")),
+            ]
             referenced += [
                 (f"Логотип клиента {client.get('name') or index}", client.get("logo"))
                 for index, client in enumerate(config.get("clients") or [], 1) if isinstance(client, dict)

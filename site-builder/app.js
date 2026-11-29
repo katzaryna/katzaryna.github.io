@@ -195,7 +195,7 @@
     const { home_gallery: savedHome, ...savedRest } = saved.config;
     const differs = key => stableJson(work.config[key]) !== stableJson(saved.config[key]);
     const artistDiffers = key => (work.config.artist?.[key] ?? "") !== (saved.config.artist?.[key] ?? "");
-    const appearance = differs("colors") || differs("text_styles")
+    const appearance = differs("colors") || differs("text_styles") || differs("appearance")
       || artistDiffers("wordmark_image") || artistDiffers("portrait") || artistDiffers("portrait_alt");
     return {
       config: stableJson(workRest) !== stableJson(savedRest),
@@ -203,6 +203,7 @@
       projects: work.projects.filter(projectIsDirty),
       // Which builder tabs the settings changes belong to, for the save bar.
       clients: differs("clients") || differs("clients_tab"),
+      about: artistDiffers("about_photo") || artistDiffers("about_photo_alt"),
       appearance,
     };
   }
@@ -220,7 +221,7 @@
     if (pending.projects.length > 1) parts.push(plural(pending.projects.length, "проект", "проекта", "проектов"));
     if (pending.clients) parts.push("клиенты");
     if (pending.appearance) parts.push("оформление");
-    if (pending.config && settingsTabChanged("settings")) parts.push("об авторе");
+    if (pending.about || (pending.config && settingsTabChanged("settings"))) parts.push("об авторе");
     if (pending.config && settingsTabChanged("advanced")) parts.push("поиск и статистика");
     saveBar.hidden = parts.length === 0;
     saveBarSummary.textContent = parts.length ? `Не сохранено: ${parts.join(", ")}` : "";
@@ -547,7 +548,27 @@
 
   function renderClientsView() {
     if (!work) return;
-    clientsContent.innerHTML = renderClientsCard();
+    clientsContent.innerHTML = renderAboutPhotoCard() + renderClientsCard();
+  }
+
+  function renderAboutPhotoCard() {
+    const photo = work.config.artist?.about_photo;
+    const preview = photo
+      ? `<img src="${siteImageUrl(photo)}" alt="">`
+      : '<span class="about-photo-empty">Нет фото — текст по центру окна</span>';
+    return `
+      <section class="card">
+        <div class="card-heading"><div><h2>Фото в окне About</h2><p>Показывается слева от текста, как картинка в просмотре обложки; на телефоне — над текстом. Сайт сам делает из него лёгкие версии под разные экраны. Цвет фона окна — во вкладке <a href="#text">«Оформление»</a>.</p></div></div>
+        <div class="about-photo-field">
+          <div class="about-photo-preview">${preview}</div>
+          <div class="field-actions">
+            <button class="button button-secondary button-small" type="button" data-action="upload-about-photo">${photo ? "Заменить фото…" : "Загрузить фото…"}</button>
+            ${photo ? '<button class="button button-ghost button-small" type="button" data-action="remove-about-photo">Убрать фото</button>' : ""}
+          </div>
+          <input type="file" accept="${ACCEPTED_IMAGES}" data-upload-input="about" hidden>
+        </div>
+        ${photo ? renderField({ path: ["artist", "about_photo_alt"], label: "Описание фото (alt)", help: "Для незрячих посетителей и поисковиков. Пусто — полное имя." }, work.config) : ""}
+      </section>`;
   }
 
   function renderHeaderCard() {
@@ -632,6 +653,13 @@
     const target = event.target.closest("button");
     if (!target || target.closest(".settings-form")) return;
     if (target.dataset.action === "upload-wordmark") appMain.querySelector('[data-upload-input="wordmark"]').click();
+    if (target.dataset.action === "upload-about-photo") appMain.querySelector('[data-upload-input="about"]').click();
+    if (target.dataset.action === "remove-about-photo") {
+      delete work.config.artist.about_photo;
+      delete work.config.artist.about_photo_alt;
+      renderAll();
+      refreshDirty();
+    }
     if (target.dataset.action === "remove-wordmark") {
       delete work.config.artist.wordmark_image;
       renderAll();
@@ -682,6 +710,9 @@
       if (purpose === "wordmark") {
         setPath(work.config, ["artist", "wordmark_image"], await uploadSiteImage("wordmark", files[0]));
         toast("Надпись загружена. Сохраните изменения, чтобы она появилась на сайте.");
+      } else if (purpose === "about") {
+        setPath(work.config, ["artist", "about_photo"], await uploadSiteImage("about", files[0]));
+        toast("Фото загружено. Сохраните изменения, чтобы оно появилось в окне About.");
       } else if (purpose === "client-replace" && replacingClient >= 0) {
         const logo = await uploadSiteImage("client", files[0]);
         const index = replacingClient;
@@ -2691,24 +2722,62 @@
 
 
   // --- Colours ---
+  // Colours come in cards by group (_data/colors.yml). Some can be «Как фон
+  // сайта» (match_background): they then follow the page background. The
+  // header card also sets the fade into the page and the line under the
+  // header, the hover card the strip's height (_config.yml appearance).
   function colorSettings() {
     return work?.color_settings ?? [];
   }
 
   function chosenColor(setting) {
     const chosen = work.config.colors?.[setting.id] ?? {};
+    const canMatch = setting.match_background !== undefined;
     return {
       color: chosen.color ?? setting.color,
       opacity: setting.opacity === undefined ? undefined : (chosen.opacity ?? setting.opacity),
+      canMatch,
+      match: canMatch && (chosen.match_background ?? setting.match_background),
       changed: Object.keys(chosen).length > 0,
     };
+  }
+
+  /** The colour a setting shows on the site: its own, or the page background. */
+  function shownColor(setting) {
+    const { color, match } = chosenColor(setting);
+    if (!match) return color;
+    const background = colorSettings().find(item => item.id === "background");
+    return background ? chosenColor(background).color : "#ffffff";
+  }
+
+  function colorById(id) {
+    const setting = colorSettings().find(item => item.id === id);
+    return setting ? shownColor(setting) : "#ffffff";
+  }
+
+  function cssColor(setting) {
+    const { opacity } = chosenColor(setting);
+    const color = shownColor(setting);
+    return opacity === undefined ? color : `color-mix(in srgb, ${color} ${opacity}%, transparent)`;
   }
 
   /** Store a colour value; one equal to the default is not a change. */
   function setColor(setting, key, value) {
     const colors = structuredClone(work.config.colors ?? {});
     const entry = { ...(colors[setting.id] ?? {}) };
-    const isDefault = key === "color" ? String(value).toLowerCase() === setting.color.toLowerCase() : value === setting.opacity;
+    let isDefault;
+    if (key === "match_background") {
+      isDefault = value === setting.match_background;
+      // Getting its own colour starts from the colour it showed: the page background.
+      if (!value && entry.color === undefined) {
+        const start = shownColor(setting);
+        if (start.toLowerCase() !== setting.color.toLowerCase()) entry.color = start;
+      }
+    } else if (key === "color") {
+      isDefault = String(value).toLowerCase() === setting.color.toLowerCase();
+    } else {
+      isDefault = value === setting.opacity;
+    }
     if (isDefault) delete entry[key];
     else entry[key] = value;
     if (Object.keys(entry).length) colors[setting.id] = entry;
@@ -2718,23 +2787,25 @@
     refreshDirty();
   }
 
-  function swatchStyle(setting) {
-    const { color, opacity } = chosenColor(setting);
-    return opacity === undefined ? `background: ${color}` : `background: color-mix(in srgb, ${color} ${opacity}%, transparent)`;
-  }
-
   function renderColorRow(setting) {
-    const { color, opacity, changed } = chosenColor(setting);
+    const { color, opacity, canMatch, match, changed } = chosenColor(setting);
+    const matchControl = canMatch ? `
+      <label class="color-match" title="Тот же цвет, что «Фон сайта», и меняется вместе с ним">
+        <input type="checkbox" data-color-match ${match ? "checked" : ""}> Как фон сайта
+      </label>` : "";
+    const ownColor = match ? "" : `
+      <input type="color" data-color-value value="${escapeHtml(color)}" aria-label="${escapeHtml(setting.label)}">
+      <input class="color-hex" data-color-hex value="${escapeHtml(color)}" maxlength="7" spellcheck="false" aria-label="Код цвета">`;
     return `
       <div class="color-row${changed ? " is-changed" : ""}" data-color="${escapeHtml(setting.id)}">
-        <span class="color-swatch" aria-hidden="true"><span style="${swatchStyle(setting)}"></span></span>
+        <span class="color-swatch" aria-hidden="true"><span style="background: ${cssColor(setting)}"></span></span>
         <div class="color-label">
           <strong>${escapeHtml(setting.label)}</strong>
           ${setting.help ? `<small>${escapeHtml(setting.help)}</small>` : ""}
         </div>
         <div class="color-controls">
-          <input type="color" data-color-value value="${escapeHtml(color)}" aria-label="${escapeHtml(setting.label)}">
-          <input class="color-hex" data-color-hex value="${escapeHtml(color)}" maxlength="7" spellcheck="false" aria-label="Код цвета">
+          ${matchControl}
+          ${ownColor}
           ${opacity === undefined ? "" : `
             <label class="color-opacity" title="Непрозрачность">
               <input type="range" min="0" max="100" step="1" data-color-opacity value="${opacity}" aria-label="Непрозрачность">
@@ -2745,26 +2816,196 @@
       </div>`;
   }
 
+  // --- Header fade, header line and hover strip height (_config.yml appearance) ---
+  const APPEARANCE_DEFAULTS = {
+    header_transition: 0,
+    header_smoothness: 50,
+    header_line: true,
+    hover_height: 15,
+    hover_height_unit: "%",
+  };
+  const HOVER_HEIGHT_LIMITS = { "%": 100, px: 600 };
+  const HOVER_HEIGHT_STARTS = { "%": 15, px: 48 };
+
+  function appearance(name) {
+    return work.config.appearance?.[name] ?? APPEARANCE_DEFAULTS[name];
+  }
+
+  /** Store a look setting; defaults are not stored, except a height in px, kept with its unit. */
+  function setAppearance(values) {
+    const settings = { ...(work.config.appearance ?? {}), ...values };
+    const inPx = settings.hover_height_unit === "px";
+    Object.keys(settings).forEach(name => {
+      const keep = inPx && (name === "hover_height" || name === "hover_height_unit");
+      if (!keep && settings[name] === APPEARANCE_DEFAULTS[name]) delete settings[name];
+    });
+    if (inPx && settings.hover_height === undefined) settings.hover_height = APPEARANCE_DEFAULTS.hover_height;
+    if (Object.keys(settings).length) work.config.appearance = settings;
+    else delete work.config.appearance;
+    refreshDirty();
+  }
+
+  /** The same fade as .site-header::before on the site, for a header `top` px tall. */
+  function headerFade(top) {
+    const header = colorById("header_background");
+    const page = colorById("background");
+    const width = appearance("header_transition");
+    const smooth = appearance("header_smoothness") / 100;
+    const smoother = t => t * t * t * (t * (t * 6 - 15) + 10);
+    const stops = [`${header} ${top}px`];
+    for (let step = 1; step < 8; step += 1) {
+      const t = step / 8;
+      const mix = (t + smooth * (smoother(t) - t)) * 100;
+      stops.push(`color-mix(in oklab, ${page} ${mix.toFixed(2)}%, ${header}) ${top + width * t}px`);
+    }
+    stops.push(`${page} ${top + width}px`);
+    return `linear-gradient(in oklab, ${stops.join(", ")})`;
+  }
+
+  function renderHeaderPreview() {
+    const top = 64;
+    const height = top + appearance("header_transition") + 36;
+    const portrait = work.config.artist?.portrait;
+    const wordmark = work.config.artist?.wordmark_image;
+    const name = wordmark
+      ? `<img class="preview-wordmark" src="${siteImageUrl(wordmark)}" alt="">`
+      : `<span class="preview-name">${escapeHtml(work.config.artist?.name ?? "")}</span>`;
+    return `
+      <div class="header-preview" data-header-preview style="height: ${height}px; background: ${headerFade(top)}" aria-hidden="true">
+        <div class="header-preview-brand" style="height: ${top}px">
+          ${name}
+          ${portrait ? `<img class="preview-portrait" src="${siteImageUrl(portrait)}" alt="">` : ""}
+        </div>
+        ${appearance("header_line") ? `<span class="header-preview-line" style="top: ${top - 1}px; background: ${colorById("line")}"></span>` : ""}
+        <span class="header-preview-tiles" style="top: ${top + 14}px"><span></span><span></span><span></span></span>
+      </div>`;
+  }
+
+  function renderHeaderExtras() {
+    const width = appearance("header_transition");
+    const smooth = appearance("header_smoothness");
+    const line = appearance("header_line");
+    return `
+      <div class="appearance-extras">
+        <label class="range-field">
+          <span><strong>Переход в фон страницы</strong><small>Насколько ниже шапки её цвет плавно перетекает в фон сайта. 0 — ровная граница.</small></span>
+          <input type="range" min="0" max="300" step="2" value="${width}" data-appearance="header_transition">
+          <output>${width} px</output>
+        </label>
+        <label class="range-field">
+          <span><strong>Плавность перехода</strong><small>0% — цвет меняется равномерно, 100% — особенно мягко в начале и в конце.</small></span>
+          <input type="range" min="0" max="100" step="5" value="${smooth}" data-appearance="header_smoothness" ${width ? "" : "disabled"}>
+          <output>${smooth}%</output>
+        </label>
+        <label class="switch"><input type="checkbox" data-appearance-toggle="header_line" ${line ? "checked" : ""}><span><strong>Линия под шапкой</strong><small>Цвет — «Линии» в основных цветах.</small></span></label>
+        ${renderHeaderPreview()}
+      </div>`;
+  }
+
+  function renderHoverPreview() {
+    const overlay = colorSettings().find(item => item.id === "hover_overlay");
+    const height = appearance("hover_height");
+    const unit = appearance("hover_height_unit");
+    const place = textPlaces().find(item => item.id === "home_caption");
+    const font = place ? previewStyle(place).replace(/text-align:[^;]*;/, "") : "";
+    return `
+      <div class="hover-preview" data-hover-preview aria-hidden="true">
+        <span class="hover-preview-strip" style="min-height: ${height}${unit}; background: ${overlay ? cssColor(overlay) : "rgb(0 0 0 / 50%)"}; color: ${colorById("hover_text")}; ${font}">${escapeHtml(place ? sampleText(place) : "A day outdoors")}</span>
+      </div>`;
+  }
+
+  function renderHoverExtras() {
+    const height = appearance("hover_height");
+    const unit = appearance("hover_height_unit");
+    return `
+      <div class="appearance-extras hover-extras">
+        <div class="hover-height-controls">
+          <div class="field">
+            <span>Высота плашки</span>
+            <div class="hover-height-input">
+              <input type="number" min="0" max="${HOVER_HEIGHT_LIMITS[unit]}" step="1" value="${height}" data-hover-height aria-label="Высота плашки">
+              <div class="segmented" role="group" aria-label="Единицы">
+                <button type="button" data-hover-unit="%" aria-pressed="${unit === "%"}">% обложки</button>
+                <button type="button" data-hover-unit="px" aria-pressed="${unit === "px"}">px</button>
+              </div>
+            </div>
+            <small class="field-help">Наименьшая высота: если название не помещается, плашка сама станет выше. В процентах — от высоты обложки.</small>
+          </div>
+        </div>
+        ${renderHoverPreview()}
+      </div>`;
+  }
+
+  const COLOR_GROUP_NOTES = {
+    "Окно About": 'Фото для окна About загружается во вкладке <a href="#settings">«Об авторе»</a>.',
+    "Основные цвета": "Для полупрозрачных — ползунок непрозрачности: 0% — не видно, 100% — сплошной цвет.",
+  };
+
   function renderColorsCard() {
     const settings = colorSettings();
     if (!settings.length) return "";
-    return `
-      <section class="card">
-        <div class="card-heading"><div><h2>Цвета</h2><p>Для полупрозрачных — ползунок непрозрачности: 0% — не видно, 100% — сплошной цвет.</p></div></div>
-        ${settings.map(renderColorRow).join("")}
-      </section>`;
+    const groups = [];
+    for (const setting of settings) {
+      const name = setting.group ?? "Цвета";
+      let group = groups.find(item => item.name === name);
+      if (!group) {
+        group = { name, settings: [] };
+        groups.push(group);
+      }
+      group.settings.push(setting);
+    }
+    return groups.map(group => `
+      <section class="card" data-color-group="${escapeHtml(group.name)}">
+        <div class="card-heading"><div><h2>${escapeHtml(group.name)}</h2>${COLOR_GROUP_NOTES[group.name] ? `<p>${COLOR_GROUP_NOTES[group.name]}</p>` : ""}</div></div>
+        ${group.settings.map(renderColorRow).join("")}
+        ${group.settings.some(setting => setting.id === "header_background") ? renderHeaderExtras() : ""}
+        ${group.settings.some(setting => setting.id === "hover_overlay") ? renderHoverExtras() : ""}
+      </section>`).join("");
   }
 
-  function refreshColorRow(row, setting) {
-    const { color, opacity } = chosenColor(setting);
-    row.querySelector(".color-swatch span").setAttribute("style", swatchStyle(setting));
-    if (document.activeElement !== row.querySelector("[data-color-hex]")) row.querySelector("[data-color-hex]").value = color;
-    row.querySelector("[data-color-value]").value = color;
-    const output = row.querySelector(".color-opacity output");
-    if (output) output.textContent = `${opacity}%`;
+  /** Redraw the previews after a change, without re-rendering the inputs being dragged. */
+  function refreshAppearancePreviews() {
+    const header = textContent.querySelector("[data-header-preview]");
+    if (header) header.outerHTML = renderHeaderPreview();
+    const hover = textContent.querySelector("[data-hover-preview]");
+    if (hover) hover.outerHTML = renderHoverPreview();
+  }
+
+  function refreshColorRows() {
+    textContent.querySelectorAll("[data-color]").forEach(row => {
+      const setting = colorSettings().find(item => item.id === row.dataset.color);
+      if (!setting) return;
+      const { color, opacity } = chosenColor(setting);
+      row.querySelector(".color-swatch span").setAttribute("style", `background: ${cssColor(setting)}`);
+      const hex = row.querySelector("[data-color-hex]");
+      if (hex && document.activeElement !== hex) hex.value = color;
+      const picker = row.querySelector("[data-color-value]");
+      if (picker) picker.value = color;
+      const output = row.querySelector(".color-opacity output");
+      if (output) output.textContent = `${opacity}%`;
+    });
+    refreshAppearancePreviews();
   }
 
   textContent.addEventListener("input", event => {
+    const look = event.target.closest("[data-appearance]");
+    if (look) {
+      const value = Number(look.value);
+      setAppearance({ [look.dataset.appearance]: value });
+      look.parentElement.querySelector("output").textContent = look.dataset.appearance === "header_transition" ? `${value} px` : `${value}%`;
+      const smooth = textContent.querySelector('[data-appearance="header_smoothness"]');
+      if (smooth) smooth.disabled = appearance("header_transition") === 0;
+      refreshAppearancePreviews();
+      return;
+    }
+    const height = event.target.closest("[data-hover-height]");
+    if (height) {
+      const value = Number(height.value);
+      if (height.value === "" || !(value >= 0 && value <= HOVER_HEIGHT_LIMITS[appearance("hover_height_unit")])) return;
+      setAppearance({ hover_height: Math.round(value) });
+      refreshAppearancePreviews();
+      return;
+    }
     const row = event.target.closest("[data-color]");
     if (!row) return;
     const setting = colorSettings().find(item => item.id === row.dataset.color);
@@ -2776,15 +3017,41 @@
       setColor(setting, "color", value.toLowerCase());
     }
     if (event.target.matches("[data-color-opacity]")) setColor(setting, "opacity", Number(event.target.value));
-    refreshColorRow(row, setting);
+    // The page background shows through every colour that follows it.
+    refreshColorRows();
   });
 
   textContent.addEventListener("change", event => {
+    if (event.target.matches("[data-color-match]")) {
+      const setting = colorSettings().find(item => item.id === event.target.closest("[data-color]").dataset.color);
+      if (setting) setColor(setting, "match_background", event.target.checked);
+      renderTextView();
+      return;
+    }
+    if (event.target.matches("[data-appearance-toggle]")) {
+      setAppearance({ [event.target.dataset.appearanceToggle]: event.target.checked });
+      refreshAppearancePreviews();
+      return;
+    }
+    if (event.target.matches("[data-hover-height]")) {
+      // Put back a valid number if one out of range was typed.
+      renderTextView();
+      return;
+    }
     // Show or hide «Как было» once a colour has been picked.
     if (event.target.closest("[data-color]")) renderTextView();
   });
 
   textContent.addEventListener("click", event => {
+    const unitButton = event.target.closest("[data-hover-unit]");
+    if (unitButton) {
+      const unit = unitButton.dataset.hoverUnit;
+      if (unit !== appearance("hover_height_unit")) {
+        setAppearance({ hover_height_unit: unit, hover_height: HOVER_HEIGHT_STARTS[unit] });
+        renderTextView();
+      }
+      return;
+    }
     const row = event.target.closest("[data-color]");
     if (!row || !event.target.closest("[data-color-reset]")) return;
     const colors = structuredClone(work.config.colors ?? {});

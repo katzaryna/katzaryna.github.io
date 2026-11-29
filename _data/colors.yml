@@ -3,48 +3,77 @@
 # colors.<id> overrides them through assets/theme.css.
 #
 # id        key in colors (never rename: saved choices refer to it)
+# group     card the builder shows it in (the same group text keeps one card)
 # label     what the builder calls this colour
 # help      a short hint in the builder
 # variable  CSS custom property it sets
-# color     default colour (#rrggbb)
+# color     default colour (#rrggbb); for a colour that follows the page
+#           background by default, the starting point when it gets its own
 # opacity   default opacity in % for see-through colours; absent for solid ones
+# match_background
+#           present when the colour can be «как фон сайта» (the page
+#           background, --color-surface); its value is the default. Saved as
+#           colors.<id>.match_background when it differs.
 - id: background
+  group: Основные цвета
   label: Фон сайта
-  help: Страница, шапка, окна About и Clients.
+  help: Страница и окно Clients; шапка, окно About и просмотр — тоже, пока у них нет своего цвета.
   variable: --color-surface
   color: "#ffffff"
 - id: text
+  group: Основные цвета
   label: Основной текст
   variable: --color-text
   color: "#252525"
 - id: muted
+  group: Основные цвета
   label: Второстепенный текст
   help: Профессия в окне About, подписи, подвал.
   variable: --color-muted
   color: "#66665f"
 - id: line
+  group: Основные цвета
   label: Линии
   help: Линия под шапкой, над подвалом и в окнах.
   variable: --color-line
   color: "#deddd7"
+- id: header_background
+  group: Шапка
+  label: Фон шапки
+  help: Полоса с портретом и надписью, во всю ширину окна.
+  variable: --header-background
+  color: "#ffffff"
+  match_background: true
 - id: hover_overlay
-  label: Плашка при наведении на обложку
+  group: Плашка при наведении на обложку
+  label: Цвет плашки
   help: Полоса с названием проекта внизу обложки.
   variable: --hover-overlay
   color: "#000000"
   opacity: 50
 - id: hover_text
-  label: Текст на плашке при наведении
+  group: Плашка при наведении на обложку
+  label: Текст на плашке
   variable: --hover-text
   color: "#ffffff"
+- id: about_background
+  group: Окно About
+  label: Фон окна About
+  variable: --about-background
+  color: "#ffffff"
+  match_background: true
 - id: viewer_background
+  group: Просмотр картинок
   label: Фон просмотра обложки
   help: Окно, которое открывается по клику на обложку на главной.
   variable: --viewer-background
   color: "#ffffff"
+  match_background: true
 - id: lightbox_shade
-  label: Затемнение в просмотре на странице проекта
+  group: Просмотр картинок
+  label: Фон просмотра на странице проекта
   help: Подложка вокруг картинки, открытой на весь экран.
   variable: --lightbox-shade
   color: "#000000"
   opacity: 70
+  match_background: false

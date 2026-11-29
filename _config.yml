@@ -285,3 +285,5 @@ search_console:
 colors:
   background:
     color: '#faf0e6'
+  viewer_background:
+    match_background: false

@@ -3,15 +3,30 @@
 # _data/colors.yml with _config.yml colors, and _config.yml text_styles
 # (choices made in the builder's Оформление tab).
 ---
-/* Colours chosen in the builder. */
+/* Colours chosen in the builder. «Как фон сайта» uses the page background. */
 :root {
 {%- for setting in site.data.colors %}{% assign chosen = site.colors[setting.id] %}{% if chosen %}
-{%- assign color = chosen.color | default: setting.color %}
+{%- assign match = false %}{% if setting.match_background == true %}{% assign match = true %}{% endif %}
+{%- if chosen.match_background == true %}{% assign match = true %}{% elsif chosen.match_background == false %}{% assign match = false %}{% endif %}
+{%- if match %}{% assign color = "var(--color-surface)" %}{% else %}{% assign color = chosen.color | default: setting.color %}{% endif %}
 {%- if setting.opacity %}{% assign opacity = chosen.opacity | default: setting.opacity %}
   {{ setting.variable }}: color-mix(in srgb, {{ color }} {{ opacity }}%, transparent);
 {%- else %}
   {{ setting.variable }}: {{ color }};
 {%- endif %}{% endif %}{% endfor %}
+{%- assign look = site.appearance %}
+{%- if look.header_transition %}
+  --header-transition: {{ look.header_transition }}px;
+{%- endif %}
+{%- if look.header_smoothness or look.header_smoothness == 0 %}
+  --header-smoothness: {{ look.header_smoothness | divided_by: 100.0 }};
+{%- endif %}
+{%- if look.header_line == false %}
+  --header-line: transparent;
+{%- endif %}
+{%- if look.hover_height %}
+  --hover-height: {{ look.hover_height }}{% if look.hover_height_unit == "px" %}px{% else %}%{% endif %};
+{%- endif %}
 }
 
 /* Self-hosted Google Fonts (SIL Open Font License 1.1 or Apache 2.0). */
