@@ -46,8 +46,29 @@
   {%- assign about_photo_key = about_photo | remove_first: "/" -%}
   {%- assign about_photo_variant = site.data.generated_image_variants[about_photo_key] -%}
   {%- assign about_photo_alt = site.artist.about_photo_alt | default: full_name | escape -%}
-{%- endif %}
-<dialog class="info-dialog{% if about_photo %} has-photo{% endif %}" id="about-dialog" aria-labelledby="about-dialog-title">
+{%- endif -%}
+{%- comment -%}
+  Where the photo and the text sit (builder: about_layout). Positions are
+  top, center or bottom; the photo width is its share of the window in %,
+  else the default columns; the text column keeps at least 300px.
+{%- endcomment -%}
+{%- assign about_layout = site.about_layout -%}
+{%- assign about_positions = "top:start,center:center,bottom:end" | split: "," -%}
+{%- capture about_style -%}
+  {%- for pair in about_positions -%}{%- assign position = pair | split: ":" -%}
+    {%- if about_layout.text_position == position[0] %}--about-text-position: {{ position[1] }}; {% endif -%}
+    {%- if about_photo and about_layout.photo_position == position[0] %}--about-photo-position: {{ position[1] }}; --about-photo-crop: {{ position[0] }}; {% endif -%}
+  {%- endfor -%}
+  {%- if about_photo -%}
+    {%- assign photo_right = false -%}{%- if about_layout.photo_side == "right" -%}{%- assign photo_right = true -%}{%- endif -%}
+    {%- if about_layout.photo_width -%}
+      {%- assign text_share = 100 | minus: about_layout.photo_width -%}
+      {%- if photo_right %}--about-columns: minmax(300px, {{ text_share }}fr) minmax(0, {{ about_layout.photo_width }}fr);{% else %}--about-columns: minmax(0, {{ about_layout.photo_width }}fr) minmax(300px, {{ text_share }}fr);{% endif -%}
+    {%- elsif photo_right %}--about-columns: clamp(320px, 38vw, 600px) minmax(0, 1fr);{% endif -%}
+  {%- endif -%}
+{%- endcapture -%}
+{%- assign about_style = about_style | strip %}
+<dialog class="info-dialog{% if about_photo %} has-photo{% if about_layout.photo_side == "right" %} is-photo-right{% endif %}{% if about_layout.photo_fill %} is-photo-fill{% endif %}{% if about_layout.mobile_photo == "below" %} is-photo-below{% endif %}{% endif %}" id="about-dialog" aria-labelledby="about-dialog-title"{% if about_style != "" %} style="{{ about_style }}"{% endif %}>
   <button class="info-dialog-close" type="button" aria-label="Close" data-close-dialog>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
   </button>

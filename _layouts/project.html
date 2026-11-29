@@ -92,14 +92,14 @@
         {% endfor %}
       </section>
       {%- comment -%} Right after the gallery, so grid rows are sized before the first paint. {%- endcomment %}
-      {% if project_grid_enabled %}<script src="{{ '/assets/js/project-gallery.js' | relative_url }}"></script>{% endif %}
+      {% if project_grid_enabled %}<script src="{{ '/assets/js/project-gallery.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>{% endif %}
     </main>
     {% include site-footer.html %}
     {% include consent.html %}
-    <script src="{{ '/assets/js/analytics.js' | relative_url }}" defer data-measurement-id="{{ site.analytics.measurement_id | escape }}"></script>
-    <script src="{{ '/assets/js/bio.js' | relative_url }}" defer></script>
-    <script src="{{ '/assets/js/placeholders.js' | relative_url }}" defer></script>
-    <script src="{{ '/assets/js/artwork-viewer.js' | relative_url }}" defer></script>
-    <script src="{{ '/assets/js/lightbox.js' | relative_url }}" defer></script>
+    <script src="{{ '/assets/js/analytics.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer data-measurement-id="{{ site.analytics.measurement_id | escape }}"></script>
+    <script src="{{ '/assets/js/bio.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+    <script src="{{ '/assets/js/placeholders.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+    <script src="{{ '/assets/js/artwork-viewer.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+    <script src="{{ '/assets/js/lightbox.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
   </body>
 </html>

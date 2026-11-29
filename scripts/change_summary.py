@@ -114,6 +114,29 @@ def about_photo_changes(before: dict, after: dict) -> list[str]:
     return ["Фото в окне About: " + ("загружено новое" if old else "добавлено")]
 
 
+ABOUT_LAYOUT_TEXT = {
+    "photo_side": ("Фото", {"left": "слева", "right": "справа"}, "left"),
+    "photo_position": ("Фото по высоте", {"top": "сверху", "center": "по центру", "bottom": "снизу"}, "center"),
+    "text_position": ("Текст по высоте", {"top": "сверху", "center": "по центру", "bottom": "снизу"}, "center"),
+    "mobile_photo": ("На телефоне фото", {"above": "над текстом", "below": "под текстом"}, "above"),
+}
+
+
+def about_layout_changes(before: dict, after: dict) -> list[str]:
+    old, new = before.get("about_layout") or {}, after.get("about_layout") or {}
+    details = []
+    for name, (label, names, default) in ABOUT_LAYOUT_TEXT.items():
+        was, now = old.get(name, default), new.get(name, default)
+        if was != now:
+            details.append(f"Окно About — {label.lower() if label != 'Фото' else 'фото'}: {names[was]} → {names[now]}")
+    width = lambda layout: f"{layout['photo_width']}%" if layout.get("photo_width") else "авто"  # noqa: E731
+    if width(old) != width(new):
+        details.append(f"Окно About — ширина фото: {width(old)} → {width(new)}")
+    if bool(old.get("photo_fill")) != bool(new.get("photo_fill")):
+        details.append("Окно About — фото " + ("до краёв окна" if new.get("photo_fill") else "с отступами, целиком"))
+    return details
+
+
 APPEARANCE_LABELS = {
     "header_transition": "Шапка — переход в фон страницы",
     "header_smoothness": "Шапка — плавность перехода",
@@ -370,7 +393,8 @@ def summarize(before_config: dict, after_config: dict, projects: dict[str, dict]
             groups.append(group)
     add("Клиенты", client_changes(before_config, after_config))
     add("Об авторе", field_changes(before_config, after_config, ABOUT_FIELDS)
-        + about_photo_changes(before_config, after_config))
+        + about_photo_changes(before_config, after_config)
+        + about_layout_changes(before_config, after_config))
     add("Оформление", header_changes(before_config, after_config)
         + color_changes(before_config, after_config, colors)
         + appearance_changes(before_config, after_config)

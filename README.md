@@ -117,7 +117,7 @@ responsively while preserving the arrangement. Project galleries retain their
 own masonry or fixed-grid layout. The `home_gallery.gap` value in `_config.yml`
 controls spacing in both galleries. Pictures sit half a gap inside their cells, so both
 galleries reach out by half a gap (at most the page margin): the outer picture
-edges line up with the header line, the About/Clients tabs and the footer.
+edges line up with the About/Clients tabs and the footer.
 Grouped rows subtract their side margins from the width
 `assets/js/project-gallery.js` gives them.
 
@@ -228,7 +228,7 @@ and phone sizes they return to the regular gallery flow. Images in one group
 must be consecutive in the `images` list.
 
 The same shared header (`_includes/site-header.html`) appears on the home page
-and project pages, above a thin divider. The portrait sits in the exact center;
+and project pages, above a thin divider across the whole window. The portrait sits in the exact center;
 the wordmark is right-aligned to its left and the profession (Sedan SC) to its
 right. The wordmark is the image in `artist.wordmark_image` (uploaded in the
 builder, kept transparent) or, without one, `artist.name` set in Whisper. The
@@ -262,7 +262,15 @@ profession, and `artist.bio` (line breaks kept, text selectable). With a photo
 (`artist.about_photo`, uploaded in the builder, alt text in
 `artist.about_photo_alt`, else the full name) the photo is on the left and the
 text on the right, as in the cover viewer (photo above the text on phones);
-without one the text is centred. The image generator makes the photo's AVIF
+without one the text is centred. Where they sit is set on the builder's **Об
+авторе** tab (`about_layout`, only changes from the defaults are stored):
+`photo_side` (left or right), `photo_width` (the photo's share of the window,
+30-70%; absent keeps the default columns, the text keeping at least 300px),
+`photo_position` and `text_position` (top, center or bottom), `photo_fill`
+(edge to edge, cropped, on wide screens; the position picks what stays in
+view) and `mobile_photo` (above or below the text on phones).
+`_includes/site-header.html` turns them into classes and variables on the
+dialog. The image generator makes the photo's AVIF
 and WebP sizes like artwork (`assets/optimized/site-images/`, keyed
 `assets/images/...` in the variants manifest); it loads when About opens. Clients shows
 the `clients` list from `_config.yml` in order: each entry has a `logo` under
@@ -618,3 +626,10 @@ and a null MX say the domain sends no mail. The custom domain and **Enforce
 HTTPS** are set in the repository's **Settings → Pages** (with an Actions
 deployment there is no `CNAME` file); `katzaryna.github.io` and `www` redirect
 to it.
+
+GitHub Pages lets browsers keep pages and files for ten minutes
+(`Cache-Control: max-age=600`), and the headers cannot be changed. So that a
+publish is never shown with the previous styles or scripts, every stylesheet
+and script link carries the build time (`?v={{ site.time | date: '%s' }}`); a
+page that is itself still cached may show the previous version for up to ten
+minutes (a hard reload, ⌘⇧R, shows the new one at once).
