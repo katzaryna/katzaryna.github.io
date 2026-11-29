@@ -262,6 +262,10 @@ main { padding: 20px; }
 .home-viewport.can-pan, .home-viewport.can-pan * { cursor: grab !important; }
 .home-viewport.is-panning, .home-viewport.is-panning * { cursor: grabbing !important; }
 .home-board:not([data-mode="phone"]) .phone-sort-button, .home-board[data-mode="phone"] [data-gallery-action="compact"] { display: none; }
+.home-board[data-phone-follows] .phone-sort-button { display: none; }
+.toolbar-switch { align-items: center; gap: 7px; font-size: 13px; white-space: nowrap; }
+.toolbar-switch input { margin: 0; }
+.home-board[data-phone-follows] .phone-item { cursor: default; }
 .home-board[data-mode="phone"] .home-viewport { display: grid; justify-items: center; overflow-y: auto; padding: 24px 0; }
 .home-canvas { position: relative; margin: 0 auto; outline: none; user-select: none; touch-action: none; }
 .home-artboard {

@@ -152,6 +152,16 @@ def test_builder_saves_text_styles_installs_and_prunes_fonts(tmp_path: Path, fak
     assert not (root / "assets/fonts/lora").exists()
 
 
+def test_builder_drops_retired_about_text_styles(tmp_path: Path, fake_google) -> None:
+    """About now takes the cover viewer's styles; its old choices must not block a save."""
+    root = make_site(tmp_path)
+    repository = SiteRepository(root)
+    config = repository.read_config()
+    config["text_styles"] = {"about_text": {"font": "Lora"}, "about_name": {"align": "left"}, "title": {"font_size": 24}}
+    repository.save_all(config, [])
+    assert repository.read_config()["text_styles"] == {"title": {"font_size": 24}}
+
+
 @pytest.mark.parametrize("style, message", [
     ({"nowhere": {"font_size": 12}}, "Unknown text place"),
     ({"body": {"align": "center"}}, "not available"),

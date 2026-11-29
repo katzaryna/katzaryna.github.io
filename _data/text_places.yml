@@ -1,6 +1,8 @@
 # Every place on the site whose text style can be changed in the builder
 # (Текст tab). The defaults match assets/css/styles.css; a choice in
 # _config.yml text_styles.<id> overrides them through assets/theme.css.
+# The About window shares the cover viewer's classes, so the viewer's places
+# style its name, profession and text as well.
 #
 # id        key in text_styles (never rename: saved choices refer to it)
 # group     heading in the builder
@@ -32,30 +34,6 @@
   font: Tenor Sans
   font_size: 19
   sample: About   Clients
-- id: about_name
-  group: Окно About
-  label: Имя
-  selector: "#about-dialog .info-dialog-title"
-  font: Sedan SC
-  font_size: 38
-  align: center
-  sample: artist.full_name
-- id: about_role
-  group: Окно About
-  label: Профессия
-  selector: "#about-dialog .info-dialog-role"
-  font: Tenor Sans
-  font_size: 16
-  align: center
-  sample: artist.description
-- id: about_text
-  group: Окно About
-  label: Текст биографии
-  selector: "#about-dialog .info-dialog-text"
-  font: Inter
-  font_size: 17
-  align: left
-  sample: artist.bio
 - id: clients_title
   group: Окно Clients
   label: Заголовок «Clients»
@@ -80,24 +58,24 @@
   align: center
   sample: A day outdoors
 - id: viewer_project_title
-  group: Просмотр обложки
-  label: Название проекта
+  group: Просмотр обложки и окно About
+  label: Название проекта (в About — имя)
   selector: .cover-viewer-project
   font: Sedan SC
   font_size: 30
   align: left
   sample: A day outdoors
 - id: home_lightbox_caption
-  group: Просмотр обложки
-  label: Название иллюстрации
+  group: Просмотр обложки и окно About
+  label: Название иллюстрации (в About — профессия)
   selector: .cover-viewer-image-title
   font: Tenor Sans
   font_size: 18
   align: left
   sample: Book cover
 - id: viewer_description
-  group: Просмотр обложки
-  label: Описание иллюстрации
+  group: Просмотр обложки и окно About
+  label: Описание иллюстрации (в About — текст)
   selector: .cover-viewer-description
   font: Inter
   font_size: 16

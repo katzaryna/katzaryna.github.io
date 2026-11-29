@@ -1496,6 +1496,7 @@
   let homeSpaceDown = false;
   let homeAutoScroll = null;
   let phoneZoom = 1;
+  let phoneFollowsCanvas = false;
   const imageRatios = new Map();
 
   function homeCoverId(cover) {
@@ -1611,6 +1612,8 @@
   }
 
   function recordHomeGalleryChange(before) {
+    // «Телефон по холсту»: a change on the canvas re-sorts the phone order in the same undo step.
+    if (phoneFollowsCanvas && homeMode !== "phone") homeGalleryCovers = coversInCanvasOrder(homeGalleryCovers);
     if (JSON.stringify(before) === JSON.stringify(homeSnapshot())) return;
     homeGalleryUndoStack.push(before);
     if (homeGalleryUndoStack.length > HOME_GALLERY_HISTORY_LIMIT) homeGalleryUndoStack.shift();
@@ -1802,9 +1805,11 @@
     homeGalleryCanvas.style.height = "";
     homeGalleryCanvas.innerHTML = `
       <div class="phone-frame">
-        <p class="phone-hint">На телефоне обложки идут одной колонкой в этом порядке. Перетаскивайте, чтобы изменить. Первая загружается раньше всех и попадает в превью ссылок.</p>
+        <p class="phone-hint">${phoneFollowsCanvas
+          ? "На телефоне обложки идут одной колонкой в этом порядке — как на холсте, сверху вниз, слева направо; он обновляется сам. Чтобы расставить вручную, выключите «Телефон по холсту»."
+          : "На телефоне обложки идут одной колонкой в этом порядке. Перетаскивайте, чтобы изменить."} Первая загружается раньше всех и попадает в превью ссылок.</p>
         <ol class="phone-list">${visible.map((cover, index) => `
-          <li class="phone-item${homeSelection.has(homeCoverId(cover)) ? " is-selected" : ""}" draggable="true" data-phone-id="${escapeHtml(homeCoverId(cover))}">
+          <li class="phone-item${homeSelection.has(homeCoverId(cover)) ? " is-selected" : ""}" draggable="${phoneFollowsCanvas ? "false" : "true"}" data-phone-id="${escapeHtml(homeCoverId(cover))}">
             <span class="phone-index">${index + 1}</span>
             <img src="${imageUrl(cover.project, cover.file, 480)}" alt="" draggable="false" loading="lazy">
           </li>`).join("")}
@@ -1816,6 +1821,12 @@
   /** Visible covers top to bottom, left to right, as they stand on the canvas. */
   function canvasOrder() {
     return homeGalleryCovers.filter(cover => !cover.parked).sort((a, b) => a.y - b.y || a.x - b.x).map(homeCoverId);
+  }
+
+  /** The covers with the visible ones in canvas order, parked ones after them as they were. */
+  function coversInCanvasOrder(covers) {
+    const visible = covers.filter(cover => !cover.parked).sort((a, b) => a.y - b.y || a.x - b.x);
+    return [...visible, ...covers.filter(cover => cover.parked)];
   }
 
   function updatePhoneSortButton() {
@@ -1841,7 +1852,7 @@
 
   homeGalleryCanvas.addEventListener("dragstart", event => {
     const item = event.target.closest("[data-phone-id]");
-    if (!item) return;
+    if (!item || phoneFollowsCanvas) return;
     homeDrag = { type: "phone", id: item.dataset.phoneId };
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setData("text/plain", item.dataset.phoneId);
@@ -2267,6 +2278,27 @@
     if (button) setBackdrop(button.dataset.backdrop);
   });
   try { setBackdrop(localStorage.getItem(BACKDROP_KEY)); } catch { setBackdrop("white"); }
+
+  // --- «Телефон по холсту» (builder preference): the phone order follows every canvas change ---
+  const PHONE_FOLLOWS_KEY = "katzaryna-builder-phone-follows";
+  const phoneFollowsInput = homeGalleryBoard.querySelector("[data-phone-follows]");
+  function setPhoneFollows(on) {
+    phoneFollowsCanvas = on;
+    phoneFollowsInput.checked = on;
+    homeGalleryBoard.toggleAttribute("data-phone-follows", on);
+    try { localStorage.setItem(PHONE_FOLLOWS_KEY, on ? "1" : "0"); } catch { /* private mode: this session only */ }
+  }
+  phoneFollowsInput.addEventListener("change", () => {
+    setPhoneFollows(phoneFollowsInput.checked);
+    const current = homeGalleryCovers.filter(cover => !cover.parked).map(homeCoverId);
+    if (phoneFollowsCanvas && current.join("\n") !== canvasOrder().join("\n")) {
+      reorderCovers(canvasOrder());
+      toast("Порядок на телефоне теперь как на холсте и будет обновляться сам.");
+    } else if (work) {
+      renderHomeGalleryEditor();
+    }
+  });
+  try { setPhoneFollows(localStorage.getItem(PHONE_FOLLOWS_KEY) === "1"); } catch { setPhoneFollows(false); }
 
   // --- Keyboard ---
   /** How far the selection can move in a direction, up to `step`: it stops at neighbours and page edges. */

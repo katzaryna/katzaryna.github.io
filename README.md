@@ -110,7 +110,10 @@ Undo/redo keeps 50 steps. Space+drag pans, ⌘/Ctrl+wheel or a trackpad pinch
 zooms, arrows move the selection by one screen pixel (Shift: ten), Delete
 removes the selected covers from the home page (⌘Z brings them back), and
 Shift+1 shows everything. The **Телефон** view lists the covers in the
-single-column order used on phones; drag to reorder it. That order is the
+single-column order used on phones; drag to reorder it, or let it follow the
+canvas: the **Телефон по холсту** switch (a builder preference kept in the
+browser) re-sorts it top to bottom, left to right on every canvas change, in
+the same undo step, and turns dragging off. That order is the
 order of `home_gallery.covers`, and its first cover loads first and is used
 for link previews. The published canvas scales
 responsively while preserving the arrangement. Project galleries retain their
@@ -230,12 +233,15 @@ must be consecutive in the `images` list.
 The same shared header (`_includes/site-header.html`) appears on the home page
 and project pages, above a thin divider across the whole window. The portrait sits in the exact center;
 the wordmark is right-aligned to its left and the profession (Sedan SC) to its
-right. The wordmark is the image in `artist.wordmark_image` (uploaded in the
-builder, kept transparent) or, without one, `artist.name` set in Whisper. The
-**About** and **Clients** tabs sit at the bottom left, always on their own row
-under the brand, so they never jump or touch the wordmark and portrait. Below
-760px the portrait moves to the left with the wordmark to its right, clear of
-the fixed contact icons, and the profession is hidden. On wider screens the
+right, all three in the vertical middle of the header. The wordmark is the
+image in `artist.wordmark_image` (uploaded in the builder, kept transparent)
+or, without one, `artist.name` set in Whisper. The **About** and **Clients**
+tabs (and **← Gallery** on project pages) lie over the header's bottom edge,
+bottom left (the back link bottom right), so they never make the header taller;
+the wordmark keeps clear of them. Below 760px the portrait moves to the left
+with the wordmark to its right, as large as the room before the fixed contact
+icons allows; the tabs and the back link sit under the icons, bottom right,
+and the profession is hidden. On wider screens the
 portrait is always the centre of the header and the page:
 its column never shrinks, the wordmark and profession overflow away from it
 when space runs out, and it is drawn above them. The portrait and the wordmark link to
@@ -258,11 +264,15 @@ hides the line under the header.
 **About** and **Clients** open full-screen dialogs (`assets/js/bio.js`)
 with a close button at the top right; Escape also closes them, and `#about` or
 `#clients` in the URL opens them directly. About shows the full name,
-profession, and `artist.bio` (line breaks kept, text selectable). With a photo
+profession, and `artist.bio` (line breaks kept, text selectable), styled
+like the cover viewer's captions: they use its classes, so its three text
+places (**Просмотр обложки и окно About**) style both. With a photo
 (`artist.about_photo`, uploaded in the builder, alt text in
 `artist.about_photo_alt`, else the full name) the photo is on the left and the
 text on the right, as in the cover viewer (photo above the text on phones);
-without one the text is centred. Where they sit is set on the builder's **Об
+without one the text column is centred. On phones the viewers' images and the
+About photo fit whole on the screen under the close button, even with the
+browser's bars shown (`svh`), with the first line of text below them. Where they sit is set on the builder's **Об
 авторе** tab (`about_layout`, only changes from the defaults are stored):
 `photo_side` (left or right), `photo_width` (the photo's share of the window,
 30-70%; absent keeps the default columns, the text keeping at least 300px),
@@ -300,8 +310,10 @@ Every text on the site that can be styled is a *text place* in
 `_data/text_places.yml`: its CSS selector and its default font, size and
 alignment (alignment only where it applies). A text shown in several places,
 such as the profession in the header and in the About dialog, has a place for
-each. The builder's **Текст** tab sets a Google font, a size (px on a wide
-screen; it shrinks fluidly to 70% on small screens) and an alignment per place;
+each; the About texts are the exception and share the cover viewer's places
+(the retired `about_name`, `about_role` and `about_text` are dropped on save).
+The builder's **Текст** tab sets a Google font, a size (px on a wide screen; it
+shrinks fluidly to 70% on small screens) and an alignment per place;
 choices are saved as `text_styles.<place id>` in `_config.yml`, and only the
 values that differ from the defaults. Place ids must not be renamed: saved
 choices refer to them. The builder tab is **Оформление** (colours first, then
