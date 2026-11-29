@@ -265,9 +265,13 @@ hides the line under the header.
 with a close button at the top right, a copy-link button and, leftmost, an
 envelope (`_includes/mail-control.html`, also in the artwork viewers) that works
 like the header's email icon: it opens the email app and shows the address
-with a copy button. Escape also closes them, and `#about` or
-`#clients` in the URL opens them directly. The dialogs take focus themselves
-without scrolling (focusing the text made phones scroll past the photo). About shows the full name,
+with a copy button; after copying, «Copied» takes the address's place and the
+popup closes, and closing the dialog closes it too. Escape also closes them,
+and `#about` or `#clients` in the URL opens them directly. The picture (About's
+photo, the viewers' artwork; else the dialog) takes focus without scrolling
+(focusing the text made phones scroll past the photo). Focus then returns to
+what opened the dialog, with no focus ring after a tap or click
+(`html[data-input]`, set in `bio.js`), and with one after keyboard use. About shows the full name,
 profession, and `artist.bio` (line breaks kept, text selectable), styled
 like the cover viewer's captions: they use its classes, so its three text
 places (**Просмотр обложки и окно About**) style both. With a photo

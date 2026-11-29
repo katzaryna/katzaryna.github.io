@@ -80,12 +80,18 @@ if (gallery) {
     return link?.querySelector(":scope > video") ?? link?.querySelector("img");
   }
 
+  // The picture (or video) takes focus when it opens.
+  function focusArtwork(content) {
+    if (content.tabIndex < 0) content.tabIndex = -1;
+    content.focus({ preventScroll: true });
+  }
+
   function show(content, thumbnail) {
     dialog.classList.toggle("is-morphed", viewer.canMorph());
     viewer.morph(thumbnail, () => {
       dialog.replaceChildren(closeButton, ...shareControls, content);
       if (!dialog.open) dialog.showModal();
-      dialog.focus();
+      focusArtwork(content);
       return content;
     });
   }
@@ -108,7 +114,7 @@ if (gallery) {
     } else {
       dialog.replaceChildren(closeButton, ...shareControls, image);
       if (!dialog.open) dialog.showModal();
-      dialog.focus();
+      focusArtwork(image);
     }
   }
 
@@ -195,7 +201,7 @@ if (gallery) {
       activeVideo = null;
     }
     viewer.clearAddress(activeLink);
-    activeLink?.focus();
+    activeLink?.focus({ preventScroll: true });
     syncPreviewPlayback();
   });
 

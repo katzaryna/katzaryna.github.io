@@ -32,7 +32,6 @@
   const rule = dialog.querySelector(".cover-viewer-rule");
   const description = dialog.querySelector(".cover-viewer-description");
   let activeLink;
-  const singleColumn = window.matchMedia("(max-width: 760px)");
   dialog.tabIndex = -1;
 
   const viewer = window.artworkViewer;
@@ -53,6 +52,7 @@
     image.alt = thumbnail?.alt ?? "";
     viewer.prepareImage(image, thumbnail);
     viewer.attachZoom(image);
+    image.tabIndex = -1;
 
     projectTitle.textContent = link.dataset.projectTitle ?? "";
     imageTitle.textContent = link.dataset.imageTitle ?? "";
@@ -68,10 +68,9 @@
       if (!dialog.open) dialog.showModal();
       text.scrollTop = 0;
       dialog.scrollTop = 0;
-      // Keys scroll the text column on wide screens. On phones the viewer is
-      // one scrolling column: it takes focus itself, as focusing the text made
+      // The picture takes focus, without scrolling: focusing the text made
       // phones scroll the title to the middle, past the picture.
-      (singleColumn.matches ? dialog : text).focus({ preventScroll: true });
+      image.focus({ preventScroll: true });
       return image;
     });
   }
@@ -102,7 +101,7 @@
   });
   dialog.addEventListener("close", () => {
     viewer.clearAddress(activeLink);
-    activeLink?.focus();
+    activeLink?.focus({ preventScroll: true });
   });
 
   // A shared link (#its-title) opens that cover, centred on the page behind it.
