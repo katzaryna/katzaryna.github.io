@@ -348,6 +348,11 @@ html:has(.info-dialog[open]) { overflow: hidden; }
 /* Straight lines look heavier than the neighbours' curves and diagonals: a thinner stroke evens them out. */
 .dialog-mail summary svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
 .dialog-mail .email-popup { top: calc(100% + 6px); right: -104px; }
+.dialog-mail .copy-email-status { position: static; color: var(--color-text); font-size: 12px; line-height: 24px; }
+.dialog-mail .copy-email-status:empty, .dialog-mail.is-copied .email-address, .dialog-mail.is-copied .copy-email { display: none; }
+
+/* The picture takes focus when a viewer or About opens; it needs no ring. */
+.cover-viewer-image img:focus, .lightbox img:focus, .lightbox video:focus, .info-dialog-photo img:focus { outline: none; }
 .share-link-status:empty { display: none; }
 .share-link-status {
   position: fixed;
@@ -913,3 +918,10 @@ html:has(.info-dialog[open]) { overflow: hidden; }
   .project-page { padding-block: 18px 46px; }
   .site-footer { flex-direction: column; gap: 8px; }
 }
+
+/*
+  After a tap or click (bio.js sets data-input), focus the site moves itself,
+  back to the cover or tab that opened a dialog, shows no ring; after the
+  keyboard was used it does.
+*/
+html[data-input="pointer"] :focus-visible { outline: none; }

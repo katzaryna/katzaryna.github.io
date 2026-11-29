@@ -40,9 +40,11 @@ const dialogTriggers = document.querySelectorAll("[data-open-dialog]");
 function openInfoDialog(dialog) {
   if (!dialog || dialog.open) return;
   dialog.showModal();
-  // The dialog itself takes focus (keys scroll it), without scrolling: focusing
-  // the text made phones scroll it to the middle, past the photo.
-  dialog.focus({ preventScroll: true });
+  // The photo takes focus (else the dialog itself), without scrolling:
+  // focusing the text made phones scroll it to the middle, past the photo.
+  const photo = dialog.querySelector(".info-dialog-photo img");
+  if (photo) photo.tabIndex = -1;
+  (photo ?? dialog).focus({ preventScroll: true });
   dialog.scrollTop = 0;
   requestAnimationFrame(() => { dialog.scrollTop = 0; });
   const hash = `#${dialog.id.replace(/-dialog$/, "")}`;
@@ -60,7 +62,7 @@ document.querySelectorAll(".info-dialog").forEach(dialog => {
     if (location.hash === `#${dialog.id.replace(/-dialog$/, "")}`) {
       history.replaceState(null, "", location.pathname + location.search);
     }
-    document.querySelector(`[data-open-dialog="${dialog.id}"]`)?.focus();
+    document.querySelector(`[data-open-dialog="${dialog.id}"]`)?.focus({ preventScroll: true });
   });
 });
 
@@ -73,25 +75,50 @@ window.addEventListener("hashchange", openDialogFromHash);
 
 // Email: the header icon and the envelope in About, Clients and the artwork
 // viewers ([data-email-contact], some added later by the viewers' scripts).
-// A click opens the email app and shows the address with a copy button.
+// Opening it opens the email app and shows the address with a copy button.
 document.addEventListener("click", event => {
   const summary = event.target.closest("[data-email-contact] > summary");
-  if (!summary) return;
+  if (!summary || summary.parentElement.open) return;
   const address = summary.parentElement.querySelector(".email-address");
   window.setTimeout(() => {
     window.location.href = address.href;
   }, 0);
 });
 
+// The envelope back to its closed state: the address shown again, no status.
+function resetDialogMail(mail) {
+  window.clearTimeout(mail.closeTimer);
+  mail.open = false;
+  mail.classList.remove("is-copied");
+  mail.querySelector(".copy-email-status").textContent = "";
+}
+
 document.addEventListener("click", async event => {
   const button = event.target.closest("[data-email-contact] .copy-email");
   if (!button) return;
   const status = button.parentElement.querySelector(".copy-email-status");
+  let message = "Copied";
   try {
     await copyText(button.dataset.email);
-    status.textContent = "Copied";
   } catch (error) {
     console.error("Could not copy email address.", error);
-    status.textContent = "Could not copy";
+    message = "Could not copy";
   }
+  status.textContent = message;
+  // In the dialogs the message takes the address's place, then the popup closes.
+  const mail = button.closest(".dialog-mail");
+  if (!mail) return;
+  mail.classList.add("is-copied");
+  window.clearTimeout(mail.closeTimer);
+  mail.closeTimer = window.setTimeout(() => resetDialogMail(mail), 1200);
 });
+
+// Closing any dialog (✕, Escape or a click beside the picture) closes its envelope too.
+document.addEventListener("close", event => {
+  event.target.querySelectorAll?.(".dialog-mail").forEach(resetDialogMail);
+}, true);
+
+// Focus moved by the site (back to the cover or tab that opened a dialog)
+// shows no ring after a tap or click; it does after the keyboard was used.
+document.addEventListener("pointerdown", () => { document.documentElement.dataset.input = "pointer"; }, true);
+document.addEventListener("keydown", () => { document.documentElement.dataset.input = "keyboard"; }, true);
