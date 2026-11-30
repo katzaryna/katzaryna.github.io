@@ -50,33 +50,32 @@ home_gallery:
   single_page: true
   covers:
     - project: westin-holiday
-      file: img-0562.webp
-      x: 0
+      file: img-0590.webp
+      x: 0.402
       y: 0
-      width: 4.2676
+      width: 3.9309
       height: 4.5392
       crop: true
-      crop_x: 50
+      crop_x: 55.12
       crop_y: 50
     - project: westin-holiday
       file: img-0585.webp
-      x: 4.2676
+      x: 4.4473
       y: 0
-      width: 3.6621
+      width: 3.6622
       height: 4.5392
       crop: false
       crop_x: 50
       crop_y: 50
     - project: westin-holiday
-      file: img-0590.webp
-      x: 7.9297
+      file: img-0562.webp
+      x: 8.2239
       y: 0
-      width: 4.0703
+      width: 3.4025
       height: 4.5392
       crop: true
-      crop_x: 50
+      crop_x: 40.86
       crop_y: 50
-      parked: false
     - project: kneipp-bath-oil
       file: flower.webp
       x: 0
@@ -152,7 +151,7 @@ home_gallery:
     - project: book-covers
       file: img-0582.webp
       crop: true
-      crop_x: 50
+      crop_x: 0
       crop_y: 50
       x: 9.1749
       y: 11.9721
@@ -201,7 +200,7 @@ home_gallery:
       width: 3.6518
       height: 3.0264
       crop: true
-      crop_x: 75.35
+      crop_x: 87.61
       crop_y: 100
     - project: relax-stress
       file: img-0579-2.webp
@@ -219,11 +218,11 @@ home_gallery:
       width: 3.6555
       height: 2.7848
       crop: true
-      crop_x: 70.85
+      crop_x: 100
       crop_y: 50
     - project: museum-invitation-card
       file: 11.webp
-      x: 2.5621
+      x: 2.6087
       y: 21.2125
       width: 2.5154
       height: 5.1773
@@ -232,16 +231,16 @@ home_gallery:
       crop_y: 50
     - project: puppy-yoga
       file: cover.webp
-      crop: false
+      crop: true
       crop_x: 50
       crop_y: 50
       x: 5.1241
       y: 21.2153
-      width: 3.7167
-      height: 5.1679
+      width: 3.7184
+      height: 5.1745
     - project: museum-invitation-card
       file: img-3035-copy-large.webp
-      x: 0.0575
+      x: 0.1041
       y: 21.2175
       width: 2.5046
       height: 5.1603
