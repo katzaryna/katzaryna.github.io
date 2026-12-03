@@ -21,7 +21,7 @@ images:
   span_columns: 1
   caption: Small happinesses
   description: A sleeping puppy carried like something precious, another one chewing a yoga strap, and a giggle that just can't be held in.
-- file: cover.webp
+- file: illustration2.webp
   alt: 'Full-page illustration: women and men in black sportswear stretch, sit and lie on purple and yellow mats while cream-coloured puppies climb over them, lick their faces and sleep in their arms'
   cover: true
   caption: Editorial Illustration for a Magazine Feature
@@ -47,7 +47,7 @@ images:
   span_columns: 3
   caption: Thank you
   description: A whole wagon of puppies, and one more running off with the ribbon.
-- file: cart-with-dogs.webp
+- file: cart-with-dogs2.webp
   alt: A purple wagon full of golden puppies
   cover: true
   caption: Editorial Illustration for a Magazine Feature

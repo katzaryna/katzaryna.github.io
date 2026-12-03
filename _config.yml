@@ -36,7 +36,6 @@ artist:
   portrait: /assets/images/portrait-logo4.webp
   portrait_alt: Katzaryna
   email: katzaryna@gmail.com
-  # Where she works, for search engines (structured data): city and ISO country code.
   location:
     city: Warsaw
     country: PL
@@ -230,7 +229,7 @@ home_gallery:
       crop_x: 50
       crop_y: 50
     - project: puppy-yoga
-      file: cover.webp
+      file: illustration2.webp
       crop: true
       crop_x: 50
       crop_y: 50
@@ -248,7 +247,7 @@ home_gallery:
       crop_x: 50
       crop_y: 50
     - project: puppy-yoga
-      file: cart-with-dogs.webp
+      file: cart-with-dogs2.webp
       x: 8.8425
       y: 21.5684
       width: 3.0626
