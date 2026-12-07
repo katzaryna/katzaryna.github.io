@@ -28,6 +28,14 @@ images:
 
 
     The illustrations explore the tension between wanting to make the most of our free time and needing to slow down and enjoy it, without expectations or a checklist of things to accomplish.'
+- file: 13-1.webp
+  alt: 'A horizontal illustration laid out as a schedule, with hours marked along the bottom from 7am to 21. The first wide columns show a calm morning: a young woman stretches in bed, does yoga, ties her sneakers and goes for a run. Next, with a towel wrapped around her hair, she applies under-eye patches, then rides a bike, plays the piano, writes by hand and ticks off a checklist. After noon the columns get narrower and the scenes start to overlap. She sings into a microphone in front of a laptop, and her face is repeated. Piano keys, handwritten pages, dumbbells and running figures multiply and bend into waves. By evening the image breaks into red-orange glitch fragments and broken lines, a metaphor for an overloaded day and burnout. The palette is lime green, mint, orange and warm yellow, with a grainy texture.'
+  cover: true
+  caption: An Illustration About the Pressure to Have the Perfect Day Off
+  description: 'An editorial illustration project for an article about the pressure to have a perfect day off. When even leisure becomes something to measure, optimise and turn into an achievement, the simple pleasure of doing nothing can get lost.
+
+
+    The illustrations explore the tension between wanting to make the most of our free time and needing to slow down and enjoy it, without expectations or a checklist of things to accomplish.'
 ---
 An editorial illustration project for an article about the pressure to have a perfect day off. When even leisure becomes something to measure, optimise and turn into an achievement, the simple pleasure of doing nothing can get lost.
 

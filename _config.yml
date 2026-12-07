@@ -193,36 +193,54 @@ home_gallery:
       crop_x: 50
       crop_y: 50
     - project: relax-stress
-      file: img-0555.webp
-      x: 0.2754
-      y: 15.3266
-      width: 3.6518
-      height: 3.0264
+      file: 13-1.webp
+      x: 3.6636
+      y: 15.3224
+      width: 8.3364
+      height: 4.5672
+      crop: false
+      crop_x: 50
+      crop_y: 50
+    - project: relax-stress
+      file: img-0553.webp
+      x: 0.2445
+      y: 16.144
+      width: 3.3949
+      height: 2.8206
       crop: true
-      crop_x: 87.61
-      crop_y: 100
+      crop_x: 100
+      crop_y: 50
     - project: relax-stress
       file: img-0579-2.webp
-      x: 3.9309
-      y: 15.3367
+      x: 0
+      y: 19.8896
       width: 7.7301
       height: 5.8369
       crop: false
       crop_x: 50
       crop_y: 50
     - project: relax-stress
-      file: img-0553.webp
-      x: 0.2754
-      y: 18.353
-      width: 3.6555
-      height: 2.7848
+      file: img-0555.webp
+      x: 7.8
+      y: 20.874
+      width: 3.8264
+      height: 3.6292
       crop: true
-      crop_x: 100
+      crop_x: 72.55
+      crop_y: 100
+    - project: museum-invitation-card
+      file: img-3035-copy-large.webp
+      x: 0
+      y: 25.8418
+      width: 2.5046
+      height: 5.1603
+      crop: false
+      crop_x: 50
       crop_y: 50
     - project: museum-invitation-card
       file: 11.webp
-      x: 2.6087
-      y: 21.2125
+      x: 2.5046
+      y: 25.8418
       width: 2.5154
       height: 5.1773
       crop: false
@@ -233,27 +251,18 @@ home_gallery:
       crop: true
       crop_x: 50
       crop_y: 50
-      x: 5.1241
-      y: 21.2153
-      width: 3.7184
+      x: 5.02
+      y: 25.8446
+      width: 3.4006
       height: 5.1745
-    - project: museum-invitation-card
-      file: img-3035-copy-large.webp
-      x: 0.1041
-      y: 21.2175
-      width: 2.5046
-      height: 5.1603
-      crop: false
-      crop_x: 50
-      crop_y: 50
     - project: puppy-yoga
       file: cart-with-dogs2.webp
-      x: 8.8425
-      y: 21.5684
-      width: 3.0626
-      height: 4.2856
+      x: 8.4206
+      y: 25.8588
+      width: 3.5794
+      height: 5.1483
       crop: true
-      crop_x: 50
+      crop_x: 58.45
       crop_y: 50
 analytics:
   measurement_id: G-7S5P7ELFYF
