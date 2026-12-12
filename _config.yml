@@ -203,13 +203,13 @@ home_gallery:
       crop_x: 50
       crop_y: 50
     - project: relax-stress
-      file: img-0553.webp
-      x: 0.2445
-      y: 16.144
-      width: 3.3949
-      height: 2.8206
-      crop: true
-      crop_x: 100
+      file: img-0637.webp
+      x: 0.2026
+      y: 15.6756
+      width: 3.3823
+      height: 3.8655
+      crop: false
+      crop_x: 23.25
       crop_y: 50
     - project: relax-stress
       file: img-0579-2.webp
@@ -221,18 +221,27 @@ home_gallery:
       crop_x: 50
       crop_y: 50
     - project: relax-stress
-      file: img-0555.webp
-      x: 7.8
-      y: 20.874
-      width: 3.8264
-      height: 3.6292
+      file: img-0553.webp
+      x: 7.9601
+      y: 19.8896
+      width: 3.6963
+      height: 2.9381
       crop: true
-      crop_x: 72.55
+      crop_x: 100
+      crop_y: 50.39
+    - project: relax-stress
+      file: img-0555.webp
+      x: 7.9601
+      y: 22.8277
+      width: 3.6963
+      height: 2.8988
+      crop: true
+      crop_x: 77.32
       crop_y: 100
     - project: museum-invitation-card
       file: img-3035-copy-large.webp
       x: 0
-      y: 25.8418
+      y: 25.7265
       width: 2.5046
       height: 5.1603
       crop: false
@@ -241,7 +250,7 @@ home_gallery:
     - project: museum-invitation-card
       file: 11.webp
       x: 2.5046
-      y: 25.8418
+      y: 25.7265
       width: 2.5154
       height: 5.1773
       crop: false
@@ -253,15 +262,15 @@ home_gallery:
       crop_x: 50
       crop_y: 50
       x: 5.02
-      y: 25.8446
+      y: 25.7265
       width: 3.4006
       height: 5.1745
     - project: puppy-yoga
       file: cart-with-dogs2.webp
       x: 8.4206
-      y: 25.8588
+      y: 25.7265
       width: 3.5794
-      height: 5.1483
+      height: 5.1745
       crop: true
       crop_x: 58.45
       crop_y: 50
