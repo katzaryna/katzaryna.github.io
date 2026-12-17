@@ -197,3 +197,16 @@ def test_about_layout_changes_are_reported_with_the_about_fields() -> None:
         "Окно About — ширина фото: авто → 50%",
         "Окно About — фото до краёв окна",
     ]}]
+
+
+def test_animation_loop_changes_are_named() -> None:
+    old = {"title": "Motion", "images": [{"file": "a.mp4", "alt": "A"}, {"file": "b.mp4", "alt": "B", "loop": "once"}]}
+    new = {"title": "Motion", "images": [{"file": "a.mp4", "alt": "A", "loop": "pingpong"}, {"file": "b.mp4", "alt": "B"}]}
+    projects = {"motion": {"before": (old, ""), "after": (new, ""), "added_files": 0, "removed_files": 0}}
+
+    groups = summarize(config(), config(), projects, PLACES, COLORS)
+
+    assert groups == [{"title": "Проект «Motion»", "details": [
+        "a.mp4: анимация играет туда и обратно",
+        "b.mp4: анимация играет по кругу",
+    ]}]

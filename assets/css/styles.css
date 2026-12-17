@@ -352,7 +352,7 @@ html:has(.info-dialog[open]) { overflow: hidden; }
 .dialog-mail .copy-email-status:empty, .dialog-mail.is-copied .email-address, .dialog-mail.is-copied .copy-email { display: none; }
 
 /* The picture takes focus when a viewer or About opens; it needs no ring. */
-.cover-viewer-image img:focus, .lightbox img:focus, .lightbox video:focus, .info-dialog-photo img:focus { outline: none; }
+.cover-viewer-image :is(img, video):focus, .lightbox img:focus, .lightbox video:focus, .info-dialog-photo img:focus { outline: none; }
 .share-link-status:empty { display: none; }
 .share-link-status {
   position: fixed;
@@ -498,13 +498,13 @@ html:has(.info-dialog[open]) { overflow: hidden; }
   width: 100%;
   height: auto;
 }
-.home-gallery .gallery-link img {
+.home-gallery .gallery-link :is(img, video) {
   width: 100%;
   height: 100%;
   object-fit: contain;
   object-position: var(--home-cover-position, 50% 50%);
 }
-.home-gallery .home-cover.is-cropped .gallery-link img { object-fit: cover; }
+.home-gallery .home-cover.is-cropped .gallery-link :is(img, video) { object-fit: cover; }
 .gallery-title {
   position: absolute;
   inset: auto 0 0;
@@ -729,10 +729,10 @@ html:has(.info-dialog[open]) { overflow: hidden; }
   overflow: hidden;
   container-type: size;
 }
-.cover-viewer-image img { display: block; max-width: 100%; max-height: calc(100dvh - 116px); object-fit: contain; }
+.cover-viewer-image :is(img, video) { display: block; max-width: 100%; max-height: calc(100dvh - 116px); object-fit: contain; }
 
 /* Fitted to its column (a container query), see the artwork viewers below. */
-.cover-viewer-image img.has-artwork-size {
+.cover-viewer-image .has-artwork-size {
   width: min(var(--artwork-width), 100cqw, 100cqh * var(--artwork-ratio));
   height: auto;
   max-width: none;
@@ -808,7 +808,7 @@ html:has(.info-dialog[open]) { overflow: hidden; }
     padding: 0;
   }
   .home-gallery .gallery-link { height: auto; }
-  .home-gallery .gallery-link img { height: auto; object-fit: initial; }
+  .home-gallery .gallery-link :is(img, video) { height: auto; object-fit: initial; }
   .works { columns: 2; }
   .project-works.is-grid { grid-template-columns: repeat(var(--gallery-columns-effective, 2), minmax(0, 1fr)); }
   .project-works.is-grid .project-image-row { display: contents; }
@@ -876,12 +876,12 @@ html:has(.info-dialog[open]) { overflow: hidden; }
     the width (no svh).
   */
   .cover-viewer-image { min-height: auto; padding: 70px 16px 8px; container-type: normal; }
-  .cover-viewer-image img, .cover-viewer-image img.has-artwork-size, .info-dialog-photo img {
+  .cover-viewer-image :is(img, video), .cover-viewer-image .has-artwork-size, .info-dialog-photo img {
     max-width: 100%;
     max-height: calc(100vh - 126px);
     max-height: calc(100svh - 126px);
   }
-  .cover-viewer-image img.has-artwork-size { width: min(var(--artwork-width), 100vw - 32px, (100svh - 126px) * var(--artwork-ratio)); }
+  .cover-viewer-image .has-artwork-size { width: min(var(--artwork-width), 100vw - 32px, (100svh - 126px) * var(--artwork-ratio)); }
   .cover-viewer-text { align-self: start; max-height: none; padding: 16px 24px 48px; overflow: visible; }
   .cover-viewer-project { font-size: 24px; }
   .info-dialog.has-photo[open] { grid-template-columns: minmax(0, 1fr); align-content: start; }

@@ -11,7 +11,8 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 PROJECTS = ROOT / "projects"
 FRONT_MATTER = re.compile(r"\A---\s*\n(.*?)\n---(?:\s*\n|\Z)", re.DOTALL)
-IMAGE_SUFFIXES = {".gif", ".jpeg", ".jpg", ".png", ".webp"}
+# Artwork files: images, and animations kept as MP4 (see video_utils.py).
+IMAGE_SUFFIXES = {".gif", ".jpeg", ".jpg", ".mp4", ".png", ".webp"}
 
 
 def read_metadata(project_file: Path) -> object:
@@ -29,6 +30,18 @@ def referenced_files(metadata: object) -> set[str]:
         for image in metadata["images"]
         if isinstance(image, dict) and isinstance(image.get("file"), str)
     }
+
+
+def animation_loops(project_directory: Path) -> dict[str, set[str]]:
+    """How each file listed in a project's index.md is set to play (`loop`, see video_utils.LOOP_MODES)."""
+    project_file = project_directory / "index.md"
+    metadata = read_metadata(project_file) if project_file.is_file() else None
+    loops: dict[str, set[str]] = {}
+    if isinstance(metadata, dict) and isinstance(metadata.get("images"), list):
+        for image in metadata["images"]:
+            if isinstance(image, dict) and isinstance(image.get("file"), str) and isinstance(image.get("loop"), str):
+                loops.setdefault(image["file"], set()).add(image["loop"])
+    return loops
 
 
 def unreferenced_images(project_directory: Path) -> list[Path]:

@@ -21,6 +21,7 @@ import unicodedata
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from PIL import Image, ImageCms, ImageOps
+from pillow_heif import register_heif_opener
 import tomli
 import yaml
 
@@ -28,6 +29,13 @@ from scripts import fonts, site_health
 from scripts.image_utils import color_manage_image
 from scripts.project_files import referenced_files
 from scripts.site_publisher import GitCommandError, PublishError, Publisher
+from scripts.video_utils import (
+    LOOP_MODES, VIDEO_SUFFIXES, VIDEO_UPLOAD_SUFFIXES, VideoError, encode_frames_master, encode_video_master,
+    first_frame, looks_like_video, to_srgb,
+)
+
+# Photos from an iPhone come as HEIC.
+register_heif_opener()
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,8 +48,23 @@ IMAGE_EXTENSIONS = {
     ".png": "PNG",
     ".webp": "WEBP",
 }
+# Uploads are converted (see save_image), so they may come in more formats than a project keeps.
+UPLOAD_IMAGE_FORMATS = {
+    **IMAGE_EXTENSIONS,
+    ".apng": "PNG",
+    ".avif": "AVIF",
+    ".bmp": "BMP",
+    ".heic": "HEIF",
+    ".heif": "HEIF",
+    ".tif": "TIFF",
+    ".tiff": "TIFF",
+}
+UPLOAD_HINT = "Подходят картинки JPG, PNG, WebP, GIF, HEIC, AVIF, TIFF, BMP и видео MP4, MOV, WebM, MKV, AVI."
 MAX_JSON_BYTES = 2 * 1024 * 1024
-MAX_IMAGE_BYTES = 30 * 1024 * 1024
+MAX_IMAGE_BYTES = 100 * 1024 * 1024
+MAX_VIDEO_BYTES = 500 * 1024 * 1024
+# What a project folder may hold: images, and animations kept as MP4 (see video_utils).
+PROJECT_FILE_SUFFIXES = IMAGE_EXTENSIONS.keys() | VIDEO_SUFFIXES
 MAX_IMAGE_PIXELS = 80_000_000
 MAX_ANIMATED_FRAMES = 300
 LEGACY_COVER_KEYS = ("size", "columns", "rows")
@@ -61,7 +84,7 @@ SITE_IMAGE_PATH = re.compile(r"/assets/images/[^/]+\Z")
 TRASH_NAME = re.compile(r"(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*)-(?P<stamp>\d{8}-\d{6})")
 THUMBNAIL_DIRECTORY = Path(".builder-cache") / "thumbnails"
 THUMBNAIL_WIDTHS = (160, 480, 1200)
-SERVER_SOURCES = (Path(__file__), Path(__file__).with_name("image_utils.py"))
+SERVER_SOURCES = (Path(__file__), Path(__file__).with_name("image_utils.py"), Path(__file__).with_name("video_utils.py"))
 
 
 def source_fingerprint() -> tuple[float, ...]:
@@ -84,6 +107,12 @@ PASTEBOARD_BOTTOM_LIMIT = 160
 IMAGE_SETTINGS = tomli.loads((ROOT / "config" / "image_optimization.toml").read_text())
 UPLOAD_MAX_DIMENSION = int(IMAGE_SETTINGS["upload_max_dimension"])
 UPLOAD_WEBP_QUALITY = int(IMAGE_SETTINGS["upload_webp_quality"])
+UPLOAD_VIDEO = {
+    "max_dimension": UPLOAD_MAX_DIMENSION,
+    "crf": int(IMAGE_SETTINGS["upload_video_crf"]),
+    "max_kbps": int(IMAGE_SETTINGS["upload_video_max_kbps"]),
+}
+UPLOAD_VIDEO_MAX_SECONDS = float(IMAGE_SETTINGS["upload_video_max_seconds"])
 
 
 class BuilderError(Exception):
@@ -139,19 +168,48 @@ def validate_slug(slug: str) -> str:
     return slug
 
 
+def plain_filename(filename: object, suffixes: set[str] | dict[str, str]) -> bool:
+    return (
+        isinstance(filename, str)
+        and bool(filename)
+        and filename not in {".", ".."}
+        and Path(filename).name == filename
+        and "/" not in filename
+        and "\\" not in filename
+        and not any(ord(character) < 32 for character in filename)
+        and Path(filename).suffix.lower() in suffixes
+    )
+
+
 def validate_image_name(filename: str) -> str:
-    if (
-        not isinstance(filename, str)
-        or not filename
-        or filename in {".", ".."}
-        or Path(filename).name != filename
-        or "/" in filename
-        or "\\" in filename
-        or any(ord(character) < 32 for character in filename)
-        or Path(filename).suffix.lower() not in IMAGE_EXTENSIONS
-    ):
+    if not plain_filename(filename, IMAGE_EXTENSIONS):
         raise ValueError("Use a plain image filename ending in JPG, PNG, WebP, or GIF.")
     return filename
+
+
+def validate_media_name(filename: str) -> str:
+    """A project file: an image, or an animation (kept as MP4)."""
+    if not plain_filename(filename, PROJECT_FILE_SUFFIXES):
+        raise ValueError("Подходят только картинки JPG, PNG, WebP, GIF и видео MP4.")
+    return filename
+
+
+def validate_upload_name(filename: str, videos: bool = True) -> str:
+    """The name of an uploaded file, which is converted before it is kept."""
+    if not plain_filename(filename, UPLOAD_IMAGE_FORMATS.keys() | (VIDEO_UPLOAD_SUFFIXES if videos else set())):
+        raise ValueError(UPLOAD_HINT if videos else UPLOAD_HINT.split(" и видео")[0] + ".")
+    return filename
+
+
+def validate_loop(image: dict, filename: str) -> None:
+    """How an animation plays (video_utils.LOOP_MODES); over and over, the default, is not written."""
+    loop = image.get("loop")
+    if loop is None:
+        return
+    if loop not in LOOP_MODES:
+        raise ValueError(f"Неизвестный режим повтора анимации {filename}: {loop}.")
+    if loop == "repeat":
+        del image["loop"]
 
 
 CYRILLIC_TO_LATIN = str.maketrans({
@@ -217,7 +275,7 @@ def validate_home_gallery(config: dict) -> None:
         if not isinstance(cover, dict):
             raise ValueError("Each home gallery cover must be an object.")
         project = validate_slug(cover.get("project", ""))
-        filename = validate_image_name(cover.get("file", ""))
+        filename = validate_media_name(cover.get("file", ""))
         legacy_keys = [key for key in LEGACY_COVER_KEYS if key in cover]
         if legacy_keys:
             raise ValueError(
@@ -557,41 +615,56 @@ def sync_project_covers(covers: list[dict], slug: str, images: list[dict]) -> li
     return [round_cover_layout(cover) for cover in retained]
 
 
-def convert_upload(filename: str, content: bytes, max_dimension: int = UPLOAD_MAX_DIMENSION) -> bytes:
-    """Validate an uploaded image and return it as color-managed WebP, keeping animation."""
-    filename = validate_image_name(filename)
+def check_upload_image(filename: str, content: bytes) -> None:
+    """Refuse an upload that is empty, too big, damaged or not what its name says."""
+    filename = validate_upload_name(filename, videos=False)
     if not content or len(content) > MAX_IMAGE_BYTES:
-        raise ValueError("Image must be non-empty and no larger than 30 MB.")
+        raise ValueError(f"Картинка пустая или больше {MAX_IMAGE_BYTES // 1024 // 1024} МБ.")
 
-    expected_format = IMAGE_EXTENSIONS[Path(filename).suffix.lower()]
+    expected_format = UPLOAD_IMAGE_FORMATS[Path(filename).suffix.lower()]
     try:
-        with Image.open(BytesIO(content)) as probe:
-            if probe.format != expected_format:
-                raise ValueError("The image contents do not match the filename extension.")
-            if probe.width * probe.height > MAX_IMAGE_PIXELS:
+        with Image.open(BytesIO(content)) as probe_image:
+            if probe_image.format != expected_format:
+                raise ValueError("Содержимое картинки не совпадает с расширением файла.")
+            if probe_image.width * probe_image.height > MAX_IMAGE_PIXELS:
                 raise ValueError("Image dimensions exceed the 80-megapixel upload limit.")
-            if getattr(probe, "n_frames", 1) > MAX_ANIMATED_FRAMES:
+            if getattr(probe_image, "n_frames", 1) > MAX_ANIMATED_FRAMES:
                 raise ValueError(f"Animated images may contain at most {MAX_ANIMATED_FRAMES} frames.")
-            probe.verify()
+            probe_image.verify()
+    except Image.DecompressionBombError as error:
+        raise ValueError("Image dimensions exceed the upload limit.") from error
+    except (OSError, SyntaxError) as error:
+        raise ValueError("Картинка повреждена или в неизвестном формате.") from error
 
+
+def upload_frames(filename: str, content: bytes, max_dimension: int):
+    """Yield each checked, colour-managed frame of an uploaded image, scaled down, with its duration in ms."""
+    check_upload_image(filename, content)
+    try:
         with Image.open(BytesIO(content)) as image:
-            frame_count = getattr(image, "n_frames", 1)
-            durations = []
-            frames = []
-            for frame_index in range(frame_count):
+            for frame_index in range(getattr(image, "n_frames", 1)):
                 image.seek(frame_index)
-                durations.append(image.info.get("duration", 100))
+                duration = image.info.get("duration", 100)
                 frame = color_manage_image(ImageOps.exif_transpose(image.copy()))
                 frame.thumbnail(
                     (max_dimension, max_dimension),
                     Image.Resampling.LANCZOS,
                 )
-                frames.append(frame)
-            loop = image.info.get("loop", 0)
+                yield frame, duration
     except Image.DecompressionBombError as error:
         raise ValueError("Image dimensions exceed the upload limit.") from error
     except ImageCms.PyCMSError as error:
         raise ValueError(f"Could not convert the embedded color profile: {error}") from error
+
+
+def convert_upload(filename: str, content: bytes, max_dimension: int = UPLOAD_MAX_DIMENSION) -> bytes:
+    """Validate an uploaded image and return it as color-managed WebP, keeping animation."""
+    frames, durations = [], []
+    for frame, duration in upload_frames(filename, content, max_dimension):
+        frames.append(frame)
+        durations.append(duration)
+    with Image.open(BytesIO(content)) as image:
+        loop = image.info.get("loop", 0)
 
     output = BytesIO()
     frames[0].save(
@@ -606,6 +679,40 @@ def convert_upload(filename: str, content: bytes, max_dimension: int = UPLOAD_MA
         icc_profile=frames[0].info["icc_profile"],
     )
     return output.getvalue()
+
+
+def is_animation_upload(filename: str, content: bytes) -> bool:
+    """A video, or an image with more than one frame (animated GIF, WebP, PNG or AVIF)."""
+    if Path(filename).suffix.lower() in VIDEO_UPLOAD_SUFFIXES:
+        return True
+    try:
+        with Image.open(BytesIO(content)) as image:
+            return getattr(image, "n_frames", 1) > 1
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return False  # convert_upload explains what is wrong with it
+
+
+def convert_animation_upload(filename: str, content: bytes) -> bytes:
+    """Store an animation as the project's master MP4 (see video_utils), whatever it came as.
+
+    The site gets its light WebM and MP4 copies from this file when it is built.
+    Animated WebP cannot be read by ffmpeg, so animated images go in frame by frame.
+    """
+    with tempfile.TemporaryDirectory(prefix="builder-upload-") as directory:
+        output = Path(directory) / "master.mp4"
+        suffix = Path(filename).suffix.lower()
+        if suffix in VIDEO_UPLOAD_SUFFIXES:
+            if not content or len(content) > MAX_VIDEO_BYTES:
+                raise VideoError(f"Видео пустое или больше {MAX_VIDEO_BYTES // 1024 // 1024} МБ.")
+            if not looks_like_video(suffix, content):
+                raise VideoError(f"Это не видео {suffix[1:].upper()}: содержимое файла не совпадает с расширением.")
+            source = Path(directory) / f"upload{suffix}"
+            source.write_bytes(content)
+            encode_video_master(source, output, **UPLOAD_VIDEO, max_seconds=UPLOAD_VIDEO_MAX_SECONDS)
+        else:
+            frames = ((to_srgb(frame), duration) for frame, duration in upload_frames(filename, content, UPLOAD_MAX_DIMENSION))
+            encode_frames_master(frames, output, **UPLOAD_VIDEO)
+        return output.read_bytes()
 
 
 def available_filename(directory: Path, stem: str, suffix: str) -> str:
@@ -716,11 +823,11 @@ class SiteRepository:
                 "files": sorted(
                     path.name for path in project_file.parent.iterdir()
                     if path.is_file() and path.name != "index.md"
-                    and path.suffix.lower() in IMAGE_EXTENSIONS
+                    and path.suffix.lower() in PROJECT_FILE_SUFFIXES
                 ),
                 "versions": {
                     path.name: path.stat().st_mtime_ns for path in project_file.parent.iterdir()
-                    if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS
+                    if path.is_file() and path.suffix.lower() in PROJECT_FILE_SUFFIXES
                 },
             })
         return projects
@@ -901,7 +1008,8 @@ class SiteRepository:
         for image in images:
             if not isinstance(image, dict):
                 raise ValueError("Each project image must be an object.")
-            filename = validate_image_name(image.get("file", ""))
+            filename = validate_media_name(image.get("file", ""))
+            validate_loop(image, filename)
             if not isinstance(image.get("alt"), str) or not image["alt"].strip():
                 raise ValueError(f"Image {filename} needs non-empty alt text.")
             image_path = (project_directory / filename).resolve()
@@ -1080,11 +1188,16 @@ class SiteRepository:
                 problems.append("Главная страница: список обложек не совпадает с отмеченными ★. Откройте вкладку «Главная» и сохраните.")
         for path in changed:
             file = self.root / path
-            if file.suffix.lower() not in IMAGE_EXTENSIONS or not file.is_file():
+            if file.suffix.lower() not in PROJECT_FILE_SUFFIXES or not file.is_file():
                 continue
             try:
+                if file.suffix.lower() in VIDEO_SUFFIXES:
+                    first_frame(file)
+                    continue
                 with Image.open(file) as image:
                     image.verify()
+            except VideoError:
+                problems.append(f"Анимация {path} повреждена — загрузите её заново.")
             except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
                 problems.append(f"Картинка {path} повреждена — загрузите её заново.")
         return problems
@@ -1127,15 +1240,26 @@ class SiteRepository:
         shutil.move(str(source), str(destination))
         return self.state()
 
-    @locked
     def save_image(self, slug: str, filename: str, content: bytes) -> str:
+        """Store an upload in the project folder: a still image as WebP, an animation as MP4.
+
+        Converting a video can take a minute, so it happens before taking the lock.
+        """
+        if not self.project_directory(slug).is_dir():
+            raise NotFoundError("Project does not exist.")
+        validate_upload_name(filename)
+        if is_animation_upload(filename, content):
+            return self._store_upload(slug, filename, convert_animation_upload(filename, content), ".mp4")
+        return self._store_upload(slug, filename, convert_upload(filename, content), ".webp")
+
+    @locked
+    def _store_upload(self, slug: str, filename: str, converted: bytes, suffix: str) -> str:
         project_directory = self.project_directory(slug)
         if not project_directory.is_dir():
             raise NotFoundError("Project does not exist.")
-        converted = convert_upload(filename, content)
-        optimized_filename = available_filename(project_directory, normalize_upload_stem(filename), ".webp")
-        atomic_write_bytes(project_directory / optimized_filename, converted)
-        return optimized_filename
+        stored_filename = available_filename(project_directory, normalize_upload_stem(filename), suffix)
+        atomic_write_bytes(project_directory / stored_filename, converted)
+        return stored_filename
 
     @locked
     def save_site_image(self, kind: str, filename: str, content: bytes) -> str:
@@ -1164,7 +1288,7 @@ class SiteRepository:
         return path.read_bytes(), mimetypes.guess_type(filename)[0] or "application/octet-stream"
 
     def _image_path(self, slug: str, filename: str) -> Path:
-        filename = validate_image_name(filename)
+        filename = validate_media_name(filename)
         directory = self.project_directory(slug)
         resolved_image = (directory / filename).resolve()
         if not resolved_image.is_relative_to(directory) or not resolved_image.is_file():
@@ -1183,8 +1307,11 @@ class SiteRepository:
         version = image_path.stat().st_mtime_ns
         cached = self.root / THUMBNAIL_DIRECTORY / slug / f"{image_path.name}.{width}.{version}.webp"
         if not cached.is_file():
-            with Image.open(image_path) as image:
-                preview = color_manage_image(ImageOps.exif_transpose(image))
+            if image_path.suffix.lower() in VIDEO_SUFFIXES:
+                preview = first_frame(image_path)
+            else:
+                with Image.open(image_path) as image:
+                    preview = color_manage_image(ImageOps.exif_transpose(image))
             preview.thumbnail((width, width), Image.Resampling.LANCZOS)
             output = BytesIO()
             preview.save(output, "WEBP", quality=82, method=4, icc_profile=preview.info.get("icc_profile"))
@@ -1373,7 +1500,8 @@ class BuilderHandler(BaseHTTPRequestHandler):
             site_image_match = re.fullmatch(r"/api/site-images/([a-z]+)/([^/]+)", path)
             if not image_match and not portrait_match and not site_image_match:
                 raise NotFoundError("API endpoint not found.")
-            length = self._content_length(MAX_IMAGE_BYTES)
+            is_video = bool(image_match) and Path(image_match.group(2)).suffix.lower() in VIDEO_UPLOAD_SUFFIXES
+            length = self._content_length(MAX_VIDEO_BYTES if is_video else MAX_IMAGE_BYTES)
             content = self.rfile.read(length)
             if len(content) != length:
                 raise ValueError("Incomplete image upload.")

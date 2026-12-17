@@ -1,8 +1,10 @@
 import base64
 from io import BytesIO
 from pathlib import Path
+import subprocess
 
 from PIL import Image
+import pytest
 
 from scripts.generate_image_variants import PLACEHOLDER_SIZE, placeholder_data_uri, responsive_widths
 from scripts.image_utils import color_manage_image
@@ -186,3 +188,105 @@ def test_about_photo_gets_responsive_variants(tmp_path, monkeypatch, capsys) -> 
     assert (root / "assets" / "optimized" / "site-images" / "about-me" / "1200.webp").is_file()
     generator.create_variants()
     assert "0 built, 1 unchanged" in capsys.readouterr().out.splitlines()[-1]
+
+
+def test_master_mp4_gets_site_videos_and_a_poster_that_stands_in(tmp_path, monkeypatch) -> None:
+    import json
+    import shutil
+
+    from scripts import generate_image_variants as generator
+    from scripts.video_utils import probe, run_ffmpeg
+
+    root = tmp_path
+    (root / "config").mkdir()
+    shutil.copy(generator.ROOT / "config" / "image_optimization.toml", root / "config")
+    project = root / "projects" / "demo"
+    project.mkdir(parents=True)
+    (project / "index.md").write_text(
+        "---\nlayout: project\ntitle: Demo\nimages:\n- file: clip.mp4\n  alt: Clip\n---\n", encoding="utf-8",
+    )
+    run_ffmpeg([
+        "-f", "lavfi", "-i", "color=c=red:size=2400x1000:rate=10:duration=1",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", str(project / "clip.mp4"),
+    ])
+    monkeypatch.setattr(generator, "ROOT", root)
+    monkeypatch.setattr(generator, "PROJECTS", root / "projects")
+    monkeypatch.setattr(generator, "OUTPUT", root / "assets" / "optimized")
+    monkeypatch.setattr(generator, "MANIFEST", root / "_data" / "variants.json")
+    monkeypatch.setattr(generator, "CACHE", root / "assets" / "optimized" / ".build-cache.json")
+    monkeypatch.setattr(generator, "settings_fingerprint", lambda: "settings")
+
+    generator.create_variants()
+
+    entry = json.loads((root / "_data" / "variants.json").read_text())["projects/demo/clip.mp4"]
+    motion = entry["motion"]
+    assert (entry["width"], entry["height"]) == (2400, 1000)
+    # Only an MP4 needs its poster as the picture where video cannot play.
+    assert motion["still"] == motion["poster"] == "/assets/optimized/demo/clip/poster.webp"
+    assert probe(root / motion["mp4"].lstrip("/")).width == generator.PREVIEW_MAX_WIDTH
+    assert probe(root / motion["lightbox_src"].lstrip("/")).width == generator.LIGHTBOX_MAX_WIDTH
+    with Image.open(root / motion["poster"].lstrip("/")) as poster:
+        assert poster.size == (960, 400)
+        red, green, blue = poster.convert("RGB").getpixel((480, 200))
+        assert red > 240 and green < 20 and blue < 20
+    assert decode_placeholder(entry["placeholder"]).size == (16, 7)
+
+
+def test_loops_a_project_asks_for_get_copies_of_their_own(tmp_path, monkeypatch) -> None:
+    import json
+    import shutil
+
+    from scripts import generate_image_variants as generator
+    from scripts.video_utils import ffmpeg, frame_times, run_ffmpeg
+
+    root = tmp_path
+    (root / "config").mkdir()
+    shutil.copy(generator.ROOT / "config" / "image_optimization.toml", root / "config")
+    project = root / "projects" / "demo"
+    project.mkdir(parents=True)
+    (project / "index.md").write_text(
+        "---\nlayout: project\ntitle: Demo\nimages:\n"
+        "- file: ramp.mp4\n  alt: Ramp\n  loop: pingpong\n"
+        "- file: still.mp4\n  alt: Still\n  loop: once\n---\n",
+        encoding="utf-8",
+    )
+    # Frame n is n * 8 bright, so the order of the frames can be read back.
+    for name in ("ramp.mp4", "still.mp4"):
+        run_ffmpeg([
+            "-f", "lavfi", "-i", "color=c=black:size=64x48:rate=10:duration=3,geq=lum='N*8':cb=128:cr=128",
+            "-c:v", "libx264", "-qp", "0", "-pix_fmt", "yuv420p", str(project / name),
+        ])
+    monkeypatch.setattr(generator, "ROOT", root)
+    monkeypatch.setattr(generator, "PROJECTS", root / "projects")
+    monkeypatch.setattr(generator, "OUTPUT", root / "assets" / "optimized")
+    monkeypatch.setattr(generator, "MANIFEST", root / "_data" / "variants.json")
+    monkeypatch.setattr(generator, "CACHE", root / "assets" / "optimized" / ".build-cache.json")
+    monkeypatch.setattr(generator, "settings_fingerprint", lambda: "settings")
+
+    generator.create_variants()
+
+    variants = json.loads((root / "_data" / "variants.json").read_text())
+    # Once is played from the ordinary copy; only there and back needs its own.
+    assert "pingpong" not in variants["projects/demo/still.mp4"]["motion"]
+    clip = variants["projects/demo/ramp.mp4"]["motion"]["pingpong"]
+    assert clip["src"] == "/assets/optimized/demo/ramp/pingpong-animation.webm"
+    video = root / clip["lightbox_mp4"].lstrip("/")
+    # 30 frames there, 28 back: the frame at each turn shows once.
+    times, end = frame_times(video)
+    assert len(times) == 58 and float(end) == pytest.approx(5.8, abs=0.01)
+    raw = subprocess.run(
+        [ffmpeg(), "-v", "error", "-i", str(video), "-vf", "scale=1:1,format=gray", "-f", "rawvideo", "-"],
+        capture_output=True, check=True,
+    ).stdout
+    brightness = list(raw)
+    peak = brightness.index(max(brightness))
+    assert 27 <= peak <= 30
+    assert brightness[0] < 30 and brightness[-1] < 40 and brightness[peak + 10] < brightness[peak]
+
+    # Back to the ordinary loop: the copies go.
+    (project / "index.md").write_text(
+        "---\nlayout: project\ntitle: Demo\nimages:\n- file: ramp.mp4\n  alt: Ramp\n---\n", encoding="utf-8",
+    )
+    generator.create_variants()
+    assert "pingpong" not in json.loads((root / "_data" / "variants.json").read_text())["projects/demo/ramp.mp4"]["motion"]
+    assert not (root / clip["src"].lstrip("/")).exists()

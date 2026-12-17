@@ -9,3 +9,6 @@ preview_mp4_crf = 28
 lightbox_max_width = 1920
 lightbox_webm_crf = 26
 lightbox_mp4_crf = 24
+upload_video_crf = 20
+upload_video_max_kbps = 8000
+upload_video_max_seconds = 60

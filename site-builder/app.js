@@ -36,7 +36,21 @@
   const homeGalleryZoomLevel = document.querySelector("#home-gallery-zoom-level");
   const HOME_GALLERY_SWAP_HOVER_MS = 250;
   const HOME_GALLERY_HISTORY_LIMIT = 50;
-  const ACCEPTED_IMAGES = ".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif";
+  // Uploads are converted on the way in (scripts/site_builder.py): pictures to
+  // WebP, videos and animated pictures to the project's MP4. HEIC is what an iPhone saves.
+  const ACCEPTED_IMAGES = ".jpg,.jpeg,.png,.apng,.webp,.gif,.avif,.heic,.heif,.tif,.tiff,.bmp,image/*";
+  const ACCEPTED_PROJECT_FILES = `${ACCEPTED_IMAGES},.mp4,.mov,.m4v,.webm,.mkv,.avi,video/*`;
+  const ACCEPTED_FILE = /\.(jpe?g|a?png|webp|gif|avif|hei[cf]|tiff?|bmp|mp4|mov|m4v|webm|mkv|avi)$/i;
+  const ACCEPTED_FILE_HINT = "Подходят картинки JPG, PNG, WebP, GIF, HEIC, AVIF, TIFF, BMP и видео MP4, MOV, WebM, MKV, AVI.";
+  // Videos and GIFs take a while to convert.
+  const SLOW_UPLOAD = /\.(gif|mp4|mov|m4v|webm|mkv|avi)$/i;
+  // How an animation plays (scripts/video_utils.py LOOP_MODES); "repeat" is the default and is not saved.
+  const LOOP_MODES = [
+    ["repeat", "По кругу", "▶"],
+    ["pingpong", "Туда и обратно", "⇄"],
+    ["reverse", "Задом наперёд, по кругу", "◀"],
+    ["once", "Один раз и стоп на последнем кадре", "▶|"],
+  ];
 
   let saved = null; // last state confirmed by the server
   let work = null; // what the user is editing
@@ -919,15 +933,26 @@
     return Number(project.metadata.gallery_columns) || 0;
   }
 
+  /** MP4s are always animations; GIFs nearly always are. Previews show their first frame. */
+  function isAnimationFile(file) {
+    return /\.(mp4|gif)$/i.test(file ?? "");
+  }
+
+  function loopMode(image) {
+    return LOOP_MODES.find(([mode]) => mode === image.loop) ?? LOOP_MODES[0];
+  }
+
   function renderImageTile(project, image, index) {
     const selected = index === selectedImageIndex ? " is-selected" : "";
     const span = galleryColumns(project) && Number(image.span_columns) > 1 ? `<span class="tile-span">×${Number(image.span_columns)}</span>` : "";
     const missingAlt = !String(image.alt ?? "").trim() ? '<span class="tile-warning" title="Нет alt-текста">alt</span>' : "";
+    const [, loopName, loopMark] = loopMode(image);
+    const motion = isAnimationFile(image.file) ? `<span class="tile-motion" title="Анимация: ${loopName.toLowerCase()}">${loopMark}</span>` : "";
     return `<div class="image-tile${selected}" role="listitem" draggable="true" data-image-index="${index}" tabindex="0" aria-label="${escapeHtml(image.file)}">
       ${project.files.includes(image.file) ? `<img src="${imageUrl(project.slug, image.file, 480)}" alt="" loading="lazy">` : '<span class="field-help" style="display:grid;place-items:center">Файл не найден</span>'}
       <span class="image-tile-name">${escapeHtml(image.file)}</span>
       <button class="tile-star" type="button" data-action="toggle-cover" aria-pressed="${image.cover === true}" title="${image.cover === true ? "Убрать с главной" : "Показать на главной"}">★</button>
-      ${missingAlt}${span}
+      ${missingAlt}${span}${motion}
     </div>`;
   }
 
@@ -970,9 +995,9 @@
         </div>
         <div class="image-grid" role="list">
           ${images.map((image, index) => renderImageTile(project, image, index)).join("")}
-          <button class="drop-tile" type="button" data-action="add-images"><strong>+</strong><span>Добавить изображения</span><small>или перетащите файлы сюда</small></button>
+          <button class="drop-tile" type="button" data-action="add-images"><strong>+</strong><span>Добавить изображения</span><small>или перетащите файлы сюда · анимации — видео или GIF</small></button>
         </div>
-        <input type="file" accept="${ACCEPTED_IMAGES}" multiple data-image-input hidden>
+        <input type="file" accept="${ACCEPTED_PROJECT_FILES}" multiple data-image-input hidden>
         <p class="upload-progress" data-upload-progress hidden></p>
       </section>
       <div data-unlisted-slot>${renderUnlistedFiles(project)}</div>`;
@@ -1055,11 +1080,14 @@
     imageInspector.innerHTML = `
       <h2>Изображение ${selectedImageIndex + 1} из ${count}</h2>
       <div class="inspector-preview"><img src="${imageUrl(project.slug, image.file, 480)}" alt=""></div>
-      <div class="inspector-file" title="${escapeHtml(image.file)}">${escapeHtml(image.file)}</div>
+      <div class="inspector-file" title="${escapeHtml(image.file)}">${escapeHtml(image.file)}${isAnimationFile(image.file) ? " · анимация, в превью — первый кадр" : ""}</div>
       <div class="inspector-replace">
         <button class="button button-secondary button-small" type="button" data-action="replace-image" title="Подписи, обложка и место на главной сохранятся">Заменить файл…</button>
-        <input type="file" accept="${ACCEPTED_IMAGES}" data-replace-input hidden>
+        <input type="file" accept="${ACCEPTED_PROJECT_FILES}" data-replace-input hidden>
       </div>
+      ${isAnimationFile(image.file) ? `<label class="field"><span>Как играет анимация</span>
+        <select data-image-loop>${LOOP_MODES.map(([mode, name]) => `<option value="${mode}" ${loopMode(image)[0] === mode ? "selected" : ""}>${name}</option>`).join("")}</select>
+        <small class="field-help">На странице проекта и на главной. В конструкторе видно только первый кадр.</small></label>` : ""}
       <label class="field"><span>Alt-текст</span><textarea data-image-field="alt" required placeholder="Что изображено">${escapeHtml(image.alt ?? "")}</textarea><small class="field-help">Обязателен: для незрячих посетителей и поисковиков.</small></label>
       <label class="field"><span>Название иллюстрации</span><input data-image-field="caption" value="${escapeHtml(image.caption ?? "")}" placeholder="Необязательно"><small class="field-help">В просмотре обложки на главной и под картинкой на странице проекта.</small></label>
       <label class="field"><span>Описание иллюстрации</span><textarea data-image-field="description" placeholder="Необязательно">${escapeHtml(image.description ?? "")}</textarea><small class="field-help">В просмотре обложки на главной, справа от картинки.</small></label>
@@ -1139,7 +1167,7 @@
     refreshDirty();
   }
 
-  /** Stores a file in the project folder (as WebP) and returns its new file name. */
+  /** Stores a file in the project folder (a picture as WebP, an animation as MP4) and returns its new file name. */
   async function uploadProjectFile(project, file) {
     const result = await request(imageUrl(project.slug, file.name), {
       method: "PUT",
@@ -1163,14 +1191,16 @@
     const project = projectBySlug();
     const image = project?.metadata.images?.[index];
     if (!image || !file) return;
-    if (!/\.(jpe?g|png|webp|gif)$/i.test(file.name)) {
-      toast("Подходят только JPG, PNG, WebP и GIF.", true);
+    if (!ACCEPTED_FILE.test(file.name)) {
+      toast(ACCEPTED_FILE_HINT, true);
       return;
     }
     try {
       const previous = image.file;
       const replacement = await uploadProjectFile(project, file);
       image.file = replacement;
+      // A picture has no way of playing.
+      if (!isAnimationFile(replacement)) delete image.loop;
       homeGalleryCovers.forEach(cover => {
         if (cover.project === project.slug && cover.file === previous) cover.file = replacement;
       });
@@ -1187,9 +1217,9 @@
 
   async function uploadImages(files) {
     const project = projectBySlug();
-    const accepted = [...files].filter(file => /\.(jpe?g|png|webp|gif)$/i.test(file.name));
+    const accepted = [...files].filter(file => ACCEPTED_FILE.test(file.name));
     if (!project || !accepted.length) {
-      if (files.length) toast("Подходят только JPG, PNG, WebP и GIF.", true);
+      if (files.length) toast(ACCEPTED_FILE_HINT, true);
       return;
     }
     const progress = projectEditor.querySelector("[data-upload-progress]");
@@ -1197,7 +1227,8 @@
     for (const file of accepted) {
       if (progress) {
         progress.hidden = false;
-        progress.textContent = `Загрузка ${done + 1} из ${accepted.length}: ${file.name}…`;
+        const step = SLOW_UPLOAD.test(file.name) ? "Загрузка и сжатие анимации (до минуты)" : "Загрузка";
+        progress.textContent = `${step} ${done + 1} из ${accepted.length}: ${file.name}…`;
       }
       try {
         const stored = await uploadProjectFile(project, file);
@@ -1404,6 +1435,12 @@
       return;
     }
     if (event.target.matches("[data-image-cover]")) toggleCover(selectedImageIndex);
+    if (event.target.matches("[data-image-loop]")) {
+      if (event.target.value === "repeat") delete image.loop;
+      else image.loop = event.target.value;
+      rerenderImages();
+      refreshDirty();
+    }
     if (event.target.matches("[data-image-span]")) {
       const span = Number(event.target.value);
       if (span > 1) image.span_columns = span;

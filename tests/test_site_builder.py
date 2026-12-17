@@ -3,6 +3,7 @@ from __future__ import annotations
 from io import BytesIO
 import json
 from pathlib import Path
+import subprocess
 from types import SimpleNamespace
 import threading
 from urllib.error import HTTPError
@@ -12,6 +13,8 @@ from PIL import Image, ImageCms
 import pytest
 import yaml
 
+from scripts import site_builder
+from scripts.video_utils import VideoError, ffmpeg, first_frame, probe, run_ffmpeg
 from scripts.site_builder import (
     BuilderServer,
     ConflictError,
@@ -157,11 +160,144 @@ def test_upload_preserves_transparency_and_animation(tmp_path: Path) -> None:
         duration=[100, 150],
         loop=0,
     )
+    # Animations are kept as MP4: ffmpeg, which makes the site's videos, cannot read animated WebP.
     animated_name = repository.save_image("artwork", "animated.gif", animated.getvalue())
-    with Image.open(tmp_path / "projects" / "artwork" / animated_name) as result:
-        assert result.format == "WEBP"
-        assert result.n_frames == 2
-        assert result.info["loop"] == 0
+    assert animated_name == "animated.mp4"
+    info = probe(tmp_path / "projects" / "artwork" / animated_name)
+    # 12x8 stays as it is (never enlarged); frames keep their own durations.
+    assert (info.width, info.height) == (12, 8)
+    assert info.duration == pytest.approx(0.25, abs=0.05)
+    assert first_frame(tmp_path / "projects" / "artwork" / animated_name).getpixel((6, 4))[0] > 200
+
+
+def make_video(path: Path, *, seconds: float = 1, size: str = "640x360", audio: bool = True) -> bytes:
+    """A small test-pattern MP4, with a tone when `audio`."""
+    inputs = ["-f", "lavfi", "-i", f"testsrc2=size={size}:rate=25:duration={seconds}"]
+    if audio:
+        inputs += ["-f", "lavfi", "-i", f"sine=duration={seconds}", "-c:a", "aac"]
+    run_ffmpeg([*inputs, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-shortest", str(path)])
+    return path.read_bytes()
+
+
+def test_mp4_upload_becomes_a_silent_master_within_the_size_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    repository = create_site(tmp_path)
+    repository.create_project("artwork", "Artwork")
+    monkeypatch.setitem(site_builder.UPLOAD_VIDEO, "max_dimension", 320)
+    content = make_video(tmp_path / "source.mp4")
+
+    filename = repository.save_image("artwork", "Моя анимация.MP4", content)
+
+    assert filename == "moya-animatsiya.mp4"
+    master = tmp_path / "projects" / "artwork" / filename
+    info = probe(master)
+    assert (info.width, info.height) == (320, 180)
+    assert info.duration == pytest.approx(1, abs=0.1)
+    report = subprocess.run(
+        [ffmpeg(), "-hide_banner", "-i", str(master)], capture_output=True, text=True, check=False,
+    ).stderr
+    assert "Video: h264" in report and "bt709" in report and "Audio:" not in report
+    assert repository.list_projects()[0]["files"] == [filename]
+
+    thumbnail, content_type = repository.read_thumbnail("artwork", filename, 160)
+    with Image.open(BytesIO(thumbnail)) as preview:
+        assert content_type == "image/webp" and preview.size == (160, 90)
+
+    metadata = repository.list_projects()[0]["metadata"]
+    metadata["images"] = [{"file": filename, "alt": "Test pattern", "cover": True}]
+    repository.save_project("artwork", metadata, "")
+    assert repository.check_content([f"projects/artwork/{filename}"]) == []
+    master.write_bytes(b"not a video")
+    assert repository.check_content([f"projects/artwork/{filename}"]) == [
+        f"Анимация projects/artwork/{filename} повреждена — загрузите её заново."
+    ]
+
+
+def test_mp4_upload_rejects_other_files_and_long_videos(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    repository = create_site(tmp_path)
+    repository.create_project("artwork", "Artwork")
+    with pytest.raises(VideoError, match="не видео MP4"):
+        repository.save_image("artwork", "fake.mp4", image_bytes())
+    monkeypatch.setattr(site_builder, "UPLOAD_VIDEO_MAX_SECONDS", 1)
+    with pytest.raises(VideoError, match="не длиннее 1 с"):
+        repository.save_image("artwork", "long.mp4", make_video(tmp_path / "long.mp4", seconds=2, audio=False))
+    with pytest.raises(VideoError, match="не видео MOV"):
+        repository.save_image("artwork", "clip.mov", b"x" * 64)
+    with pytest.raises(ValueError, match="MP4, MOV, WebM"):
+        repository.save_image("artwork", "clip.flv", b"x")
+    assert list((tmp_path / "projects" / "artwork").iterdir()) == [tmp_path / "projects" / "artwork" / "index.md"]
+
+
+@pytest.mark.parametrize(("name", "codec"), [("clip.mov", "libx264"), ("clip.webm", "libvpx-vp9"), ("clip.mkv", "libx264")])
+def test_other_video_formats_become_a_master_mp4(tmp_path: Path, name: str, codec: str) -> None:
+    repository = create_site(tmp_path)
+    repository.create_project("artwork", "Artwork")
+    source = tmp_path / name
+    run_ffmpeg([
+        "-f", "lavfi", "-i", "testsrc2=size=160x90:rate=25:duration=1", "-c:v", codec, "-pix_fmt", "yuv420p", str(source),
+    ])
+
+    filename = repository.save_image("artwork", name, source.read_bytes())
+
+    assert filename == "clip.mp4"
+    info = probe(tmp_path / "projects" / "artwork" / filename)
+    assert (info.width, info.height) == (160, 90)
+    assert info.duration == pytest.approx(1, abs=0.1)
+
+
+def test_animation_frames_of_uneven_length_keep_their_timing(tmp_path: Path) -> None:
+    from scripts.video_utils import frame_times
+
+    repository = create_site(tmp_path)
+    repository.create_project("artwork", "Artwork")
+    frames = [Image.new("RGB", (16, 16), (index * 80, 0, 0)) for index in range(4)]
+    animated = BytesIO()
+    frames[0].save(animated, "GIF", save_all=True, append_images=frames[1:], duration=[100, 100, 100, 1000], loop=0)
+
+    master = tmp_path / "projects" / "artwork" / repository.save_image("artwork", "hold.gif", animated.getvalue())
+
+    # A steady 10 frames a second: the last picture is held for ten of them.
+    times, end = frame_times(master)
+    assert len(times) == 13 and float(end) == pytest.approx(1.3)
+    assert probe(master).duration == pytest.approx(1.3, abs=0.01)
+
+
+@pytest.mark.parametrize(("name", "save_format"), [
+    ("photo.heic", "HEIF"), ("scan.tiff", "TIFF"), ("art.avif", "AVIF"), ("old.bmp", "BMP"),
+])
+def test_more_picture_formats_are_converted_to_webp(tmp_path: Path, name: str, save_format: str) -> None:
+    repository = create_site(tmp_path)
+    repository.create_project("artwork", "Artwork")
+    content = BytesIO()
+    Image.new("RGB", (40, 30), (200, 30, 30)).save(content, save_format)
+
+    filename = repository.save_image("artwork", name, content.getvalue())
+
+    assert filename == f"{Path(name).stem}.webp"
+    with Image.open(tmp_path / "projects" / "artwork" / filename) as stored:
+        assert stored.format == "WEBP" and stored.size == (40, 30)
+    with pytest.raises(ValueError, match="не совпадает с расширением"):
+        repository.save_image("artwork", f"other{Path(name).suffix}", image_bytes())
+
+
+def test_animation_loop_is_checked_and_the_default_is_not_written(tmp_path: Path) -> None:
+    repository = create_site(tmp_path)
+    repository.create_project("artwork", "Artwork")
+    (tmp_path / "projects" / "artwork" / "a.mp4").write_bytes(b"video")
+    (tmp_path / "projects" / "artwork" / "b.mp4").write_bytes(b"video")
+    metadata = repository.list_projects()[0]["metadata"]
+    metadata["images"] = [
+        {"file": "a.mp4", "alt": "A", "loop": "pingpong"},
+        {"file": "b.mp4", "alt": "B", "loop": "repeat"},
+    ]
+    repository.save_project("artwork", metadata, "")
+    images = repository.list_projects()[0]["metadata"]["images"]
+    assert images == [{"file": "a.mp4", "alt": "A", "loop": "pingpong"}, {"file": "b.mp4", "alt": "B"}]
+
+    metadata["images"][0]["loop"] = "sideways"
+    with pytest.raises(ValueError, match="режим повтора"):
+        repository.save_project("artwork", metadata, "")
 
 
 def test_save_home_gallery_validates_and_persists_layout(tmp_path: Path) -> None:
@@ -375,7 +511,7 @@ def test_repository_rejects_bad_image_and_duplicate_project(tmp_path: Path) -> N
     repository = create_site(tmp_path)
     repository.create_project("new-work", "New Work")
 
-    with pytest.raises(ValueError, match="match the filename extension"):
+    with pytest.raises(ValueError, match="не совпадает с расширением"):
         repository.save_image("new-work", "cover.jpg", image_bytes("PNG"))
     with pytest.raises(ConflictError, match="already exists"):
         repository.create_project("new-work", "Duplicate")

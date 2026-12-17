@@ -26,6 +26,7 @@ import yaml
 
 from scripts.change_summary import plural
 from scripts.project_files import FRONT_MATTER, unreferenced_images
+from scripts.video_utils import VIDEO_SUFFIXES
 
 
 SNIPPET_LIMIT = 160
@@ -136,6 +137,8 @@ def content_checks(root: Path) -> dict:
             path = project["directory"] / str(image.get("file", ""))
             if not path.is_file():
                 continue
+            if path.suffix.lower() in VIDEO_SUFFIXES:
+                continue  # visitors get light copies made at build time, never the master MP4
             limit = HEAVY_ANIMATION_BYTES if path.suffix.lower() == ".gif" else HEAVY_IMAGE_BYTES
             size = path.stat().st_size
             if size > limit:

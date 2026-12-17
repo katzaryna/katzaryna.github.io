@@ -18,13 +18,14 @@ gallery are rendered from Markdown files under `projects/`.
 - `assets/css/styles.css` — shared responsive styles for the header, home
   gallery, project galleries, and artwork viewer.
 - `assets/js/` — biography toggle, project-gallery sizing, artwork viewer,
-  and consent-gated analytics.
+  animation playback, and consent-gated analytics.
 - `site-builder/` and `scripts/site_builder.py` — a local-only visual editor
   for site settings and project galleries.
 - `config/image_optimization.toml` — responsive image/video conversion
   settings.
 - `scripts/generate_image_variants.py` — generates ignored WebP/video
-  derivatives and the Jekyll data manifest.
+  derivatives and the Jekyll data manifest; `scripts/video_utils.py` holds the
+  video conversions it shares with the builder.
 - `scripts/embed_image_metadata.py` — writes the artist's rights metadata
   into the published images after the build.
 - `robots.txt` and `tdmrep.json` — the AI-training opt-out for crawlers.
@@ -136,8 +137,9 @@ Cover titles appear on a strip when the pointer is over a cover; phones and
 tablets cannot hover, so there the titles are hidden. The strip's least height
 is `appearance.hover_height` in `appearance.hover_height_unit` (`%` of the
 cover, the default 15%, or `px`); a title that does not fit makes it taller.
-Project-page artwork opens in a full-screen lightbox; animated GIFs use
-generated video previews when available.
+Project-page artwork opens in a full-screen lightbox; animations (GIF or MP4)
+use generated video previews when available, on project pages and on the home
+page alike.
 
 ## Add or change a project
 
@@ -158,6 +160,9 @@ images:
     cover: true
   - file: 02.jpg
     alt: Description of the second image
+  - file: 03.mp4
+    alt: Description of the animation
+    loop: pingpong # optional: repeat (default), pingpong, reverse or once
 ---
 Optional longer project description.
 ```
@@ -370,17 +375,45 @@ the full-screen viewer. Grid project pages tell the browser each image's share
 of the columns (`sizes`), and the first three images of a project and the top
 band of home covers load without lazy loading.
 
-Animated GIFs are converted to WebM and H.264/MP4 previews, plus a WebP poster.
+Animations — animated GIFs and the master MP4s the builder stores (see
+`scripts/video_utils.py`) — are converted to WebM (VP9) and H.264/MP4 previews
+in Rec. 709 colour, plus a WebP poster made from the first frame.
 Lightweight animation previews play in the gallery; the full-screen viewer
 loads a separate higher-quality version generated up to 1920 pixels wide.
 Static full-screen images use the original file, so a derivative cannot
 restore detail missing from its source; for sharp Retina-sized viewing, use
 original exports with a longest edge of around 2800 pixels or more when the
 artwork permits.
+All site videos get a steady frame rate (GIF frames of uneven length are laid
+on a beat of at most 50 frames a second), so their length and looping are
+exact.
 The browser selects a supported video source, starts previews near the
-viewport, pauses them when they leave it, and does not autoplay when reduced
-motion is requested. If video playback is unavailable, the original GIF is
-used. Animated WebP files and other formats are served as-is.
+viewport, pauses them when they leave it or while a viewer is open, and does
+not autoplay when reduced motion is requested (`assets/js/artwork-motion.js`,
+shared by the project lightbox and the home page with its cover viewer). If
+video playback is unavailable, the original GIF is used; an MP4 has its poster
+stand in instead (`motion.still` in the manifest), and its link opens the
+site's MP4 copy. Master MP4s are never published: `prune_unused_assets.py`
+removes them from `_site`. Animated WebP and PNG files committed by hand are
+not converted (ffmpeg cannot read animated WebP); upload them through the
+builder instead.
+
+How an animation plays is set per image with `loop` in the project's front
+matter (the builder's **Как играет анимация**), and applies on its project
+page, as a home cover and in both viewers:
+
+- no `loop` (or `repeat`) — over and over, the default;
+- `pingpong` — there and back, without showing the frame at either turn twice;
+- `reverse` — backwards, over and over;
+- `once` — once, then it stays on its last frame (it plays again when opened
+  in a viewer).
+
+Browsers cannot play video backwards, so for `pingpong` and `reverse` the
+generator makes copies of their own (`motion.pingpong` and `motion.reverse`
+in the manifest, `pingpong-*.webm` and so on) from a steady-rate working copy
+that is turned round 60 frames at a time, which keeps memory low for long
+videos. Only animations a project sets to one of these get the copies; until
+they are built, the ordinary copy plays (`_includes/motion-clip.html`).
 
 While artwork loads, a blurred preview stands in for it. The generator makes a
 16-pixel WebP of every opaque image (`placeholder` in the manifest, about 200
@@ -535,10 +568,21 @@ nothing is written. **Отменить** drops unsaved edits, and the browser wa
 before closing a tab with unsaved edits. Every image needs alt text before it
 can be saved.
 
-Uploads become color-managed WebP at quality 95, capped at 2560 pixels on the
-longest side, with file names transliterated to lowercase Latin and made
-unique. Embedded color profiles such as Display P3 are preserved; untagged
-images are treated as sRGB. Animated GIFs remain animated. Removing an image
+The builder accepts pictures in JPEG, PNG, WebP, GIF, HEIC/HEIF (what an
+iPhone saves; read with `pillow-heif`), AVIF, TIFF and BMP, up to 100 MB, and
+videos in MP4, MOV, M4V, WebM, MKV and AVI. A file whose contents do not match
+its extension is refused. Uploads become color-managed WebP at quality 95,
+capped at 2560 pixels on the longest side, with file names transliterated to
+lowercase Latin and made unique. Embedded color profiles such as Display P3
+are preserved; untagged images are treated as sRGB. Animations — a video, or an
+animated GIF, WebP, PNG or AVIF — are stored as one master MP4 instead: H.264
+(CRF `upload_video_crf`, at most `upload_video_max_kbps`), no sound, Rec. 709
+colour (HDR video from phones is tone-mapped), the same 2560-pixel cap, never
+enlarged, flattened onto white. Videos may be up to 500 MB and
+`upload_video_max_seconds` long; converting takes up to a minute and happens
+outside the builder's lock. Animated pictures keep their frames' durations on
+a steady frame rate. A picture can be replaced by a video (**Заменить файл…**)
+and the other way round; captions, alt text and the cover keep their place. Removing an image
 from a project only removes its metadata entry; the file stays in the project
 folder, as does the old file after **Заменить файл…**. The publication summary
 reports such a swap as a replacement (a new file in the old one's place with
