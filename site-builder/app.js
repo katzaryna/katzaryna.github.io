@@ -938,6 +938,21 @@
     return /\.(mp4|gif)$/i.test(file ?? "");
   }
 
+  // The picture in the inspector. An animation plays there, small (the tiles
+  // keep its first frame): an MP4 as a muted video from the project file, with
+  // that first frame as its poster, and a GIF as itself.
+  function renderInspectorPreview(project, image) {
+    const still = imageUrl(project.slug, image.file, 480);
+    if (!project.files.includes(image.file)) return `<img src="${still}" alt="">`;
+    if (/\.mp4$/i.test(image.file)) {
+      const version = project.versions?.[image.file] ?? "";
+      const loop = image.loop === "once" ? "" : " loop";
+      return `<video src="${imageUrl(project.slug, image.file)}?v=${encodeURIComponent(version)}" poster="${still}" muted autoplay playsinline${loop} preload="auto" aria-label="Предпросмотр анимации"></video>`;
+    }
+    if (/\.gif$/i.test(image.file)) return `<img src="${imageUrl(project.slug, image.file)}" alt="">`;
+    return `<img src="${still}" alt="">`;
+  }
+
   function loopMode(image) {
     return LOOP_MODES.find(([mode]) => mode === image.loop) ?? LOOP_MODES[0];
   }
@@ -1079,15 +1094,15 @@
     const count = project.metadata.images.length;
     imageInspector.innerHTML = `
       <h2>Изображение ${selectedImageIndex + 1} из ${count}</h2>
-      <div class="inspector-preview"><img src="${imageUrl(project.slug, image.file, 480)}" alt=""></div>
-      <div class="inspector-file" title="${escapeHtml(image.file)}">${escapeHtml(image.file)}${isAnimationFile(image.file) ? " · анимация, в превью — первый кадр" : ""}</div>
+      <div class="inspector-preview">${renderInspectorPreview(project, image)}</div>
+      <div class="inspector-file" title="${escapeHtml(image.file)}">${escapeHtml(image.file)}${isAnimationFile(image.file) ? " · анимация" : ""}</div>
       <div class="inspector-replace">
         <button class="button button-secondary button-small" type="button" data-action="replace-image" title="Подписи, обложка и место на главной сохранятся">Заменить файл…</button>
         <input type="file" accept="${ACCEPTED_PROJECT_FILES}" data-replace-input hidden>
       </div>
       ${isAnimationFile(image.file) ? `<label class="field"><span>Как играет анимация</span>
         <select data-image-loop>${LOOP_MODES.map(([mode, name]) => `<option value="${mode}" ${loopMode(image)[0] === mode ? "selected" : ""}>${name}</option>`).join("")}</select>
-        <small class="field-help">На странице проекта и на главной. В конструкторе видно только первый кадр.</small></label>` : ""}
+        <small class="field-help">На странице проекта и на главной. «Туда и обратно» и «задом наперёд» здесь, в превью, играют вперёд: развёрнутые копии делаются при сборке сайта.</small></label>` : ""}
       <label class="field"><span>Alt-текст</span><textarea data-image-field="alt" required placeholder="Что изображено">${escapeHtml(image.alt ?? "")}</textarea><small class="field-help">Обязателен: для незрячих посетителей и поисковиков.</small></label>
       <label class="field"><span>Название иллюстрации</span><input data-image-field="caption" value="${escapeHtml(image.caption ?? "")}" placeholder="Необязательно"><small class="field-help">В просмотре обложки на главной и под картинкой на странице проекта.</small></label>
       <label class="field"><span>Описание иллюстрации</span><textarea data-image-field="description" placeholder="Необязательно">${escapeHtml(image.description ?? "")}</textarea><small class="field-help">В просмотре обложки на главной, справа от картинки.</small></label>

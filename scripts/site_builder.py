@@ -1377,6 +1377,23 @@ class PreviewServer(ThreadingHTTPServer):
         super().__init__(address, PreviewHandler)
 
 
+def requested_range(header: str, size: int) -> tuple[int, int] | None:
+    """The first and last byte a Range header asks for, or None to send the whole
+    file (forms this server does not serve, such as several ranges at once).
+    Raises ValueError for a range outside the file."""
+    match = re.fullmatch(r"bytes=(\d*)-(\d*)", header.strip())
+    if not match or not (match[1] or match[2]):
+        return None
+    if match[1]:
+        start = int(match[1])
+        end = min(int(match[2]), size - 1) if match[2] else size - 1
+    else:  # "bytes=-N": the last N bytes.
+        start, end = max(0, size - int(match[2])), size - 1
+    if start > end:
+        raise ValueError("Range not satisfiable.")
+    return start, end
+
+
 class BuilderHandler(BaseHTTPRequestHandler):
     server: BuilderServer
 
@@ -1394,7 +1411,8 @@ class BuilderHandler(BaseHTTPRequestHandler):
                 width = int(query["w"][0]) if query["w"][0].isdigit() else 0
                 self._send_bytes(*self.server.repository.read_thumbnail(*image_match.groups(), width), cache=cache)
             elif image_match:
-                self._send_bytes(*self.server.repository.read_image(*image_match.groups()), cache=cache)
+                content, content_type = self.server.repository.read_image(*image_match.groups())
+                self._send_bytes(content, content_type, cache=cache, byte_range=self.headers.get("Range"))
             elif path == "/api/site-image":
                 site_path = parse_qs(url.query).get("path", [""])[0]
                 self._send_bytes(*self.server.repository.read_site_image(site_path))
@@ -1542,8 +1560,29 @@ class BuilderHandler(BaseHTTPRequestHandler):
         except (OSError, ValueError, yaml.YAMLError, GitCommandError) as error:
             self._send_error(BuilderError(str(error)))
 
-    def _send_bytes(self, content: bytes, content_type: str, cache: str = "no-store") -> None:
-        self.send_response(200)
+    def _send_bytes(
+        self, content: bytes, content_type: str, cache: str = "no-store", byte_range: str | None = None,
+    ) -> None:
+        """Send a file; with `byte_range` (a Range header) only the part it asks for.
+        Safari plays a video only from a server that answers such requests."""
+        size = len(content)
+        try:
+            span = requested_range(byte_range, size) if byte_range else None
+        except ValueError:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if span:
+            start, end = span
+            content = content[start:end + 1]
+            self.send_response(206)
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        else:
+            self.send_response(200)
+        if byte_range is not None or content_type.startswith("video/"):
+            self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(content)))
         self.send_header("Cache-Control", cache)
