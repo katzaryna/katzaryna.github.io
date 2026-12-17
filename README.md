@@ -80,11 +80,11 @@ Both artwork viewers (this one and the project-page lightbox) share
   get `-2`, `-3`. A copy-link button beside the close button copies the
   address, as it does in the About and Clients dialogs (`#about`, `#clients`;
   the copying lives in `bio.js`). Changing a title changes its address.
-- **Zoom:** a click or tap on the image zooms it 2x at that point and loads a
-  sharper source. The mouse then explores the picture, a finger drags it;
-  another click or tap returns to 1x. Because a click on the image zooms, the
-  project lightbox has a close button too (Escape and a click on the shade
-  also close it; a click on an animation still closes it).
+- **Zoom:** a click or tap on the image or animation zooms it 2x at that
+  point (a picture also loads a sharper source). The mouse then explores the
+  picture, a finger drags it; another click or tap returns to 1x. Because a
+  click on the artwork zooms, the project lightbox has a close button too
+  (Escape and a click on the shade also close it).
 
 The home gallery uses a free-placement canvas. The white artboard with a grid
 is the page itself (12 columns wide); the dashed orange line marks what a

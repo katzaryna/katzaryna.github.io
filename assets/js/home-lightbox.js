@@ -69,6 +69,7 @@
     if (!link.dataset.lightboxVideo) return stillImage(link, thumbnail);
     const video = motion.viewerVideo(link, () => videoFailed(link));
     viewer.sizeFrom(video, thumbnail?.width, thumbnail?.height);
+    viewer.attachZoom(video);
     video.tabIndex = -1;
     activeVideo = video;
     return video;
