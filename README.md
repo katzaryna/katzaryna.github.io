@@ -582,7 +582,11 @@ enlarged, flattened onto white. Videos may be up to 500 MB and
 `upload_video_max_seconds` long; converting takes up to a minute and happens
 outside the builder's lock. Animated pictures keep their frames' durations on
 a steady frame rate. A picture can be replaced by a video (**Заменить файл…**)
-and the other way round; captions, alt text and the cover keep their place. Removing an image
+and the other way round; captions, alt text and the cover keep their place.
+The image panel plays a selected animation small, in its loop mode (an MP4
+from the project file, which the builder serves in byte ranges as Safari
+requires; a GIF as itself); there and back and backwards play forwards there,
+since their copies are made at build time. Tiles show the first frame. Removing an image
 from a project only removes its metadata entry; the file stays in the project
 folder, as does the old file after **Заменить файл…**. The publication summary
 reports such a swap as a replacement (a new file in the old one's place with

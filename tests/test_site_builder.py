@@ -845,3 +845,46 @@ def test_about_layout_is_validated_and_keeps_only_changes(tmp_path: Path) -> Non
     for bad in ({"photo_side": "middle"}, {"photo_width": 90}, {"photo_fill": "yes"}, {"size": 3}):
         with pytest.raises(ValueError):
             repository.save_config({**repository.read_config(), "about_layout": bad})
+
+
+def test_requested_range_reads_the_forms_browsers_send() -> None:
+    from scripts.site_builder import requested_range
+
+    assert requested_range("bytes=0-", 10) == (0, 9)
+    assert requested_range("bytes=2-5", 10) == (2, 5)
+    assert requested_range("bytes=4-100", 10) == (4, 9)
+    assert requested_range("bytes=-3", 10) == (7, 9)
+    # Several ranges at once, or nonsense: the whole file.
+    assert requested_range("bytes=0-1,4-5", 10) is None
+    assert requested_range("lines=1-2", 10) is None
+    with pytest.raises(ValueError):
+        requested_range("bytes=10-", 10)
+
+
+def test_builder_serves_a_project_video_in_parts_for_safari(tmp_path: Path) -> None:
+    repository = create_site(tmp_path)
+    repository.create_project("artwork", "Artwork")
+    content = bytes(range(256)) * 4
+    (tmp_path / "projects" / "artwork" / "clip.mp4").write_bytes(content)
+    server = BuilderServer(("127.0.0.1", 0), repository, "http://127.0.0.1:1/")
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        url = f"http://127.0.0.1:{server.server_port}/api/projects/artwork/images/clip.mp4"
+        with urlopen(Request(url, headers={"Range": "bytes=0-1"})) as response:
+            assert response.status == 206
+            assert response.headers["Content-Range"] == "bytes 0-1/1024"
+            assert response.headers["Accept-Ranges"] == "bytes"
+            assert response.headers["Content-Type"] == "video/mp4"
+            assert response.read() == content[:2]
+        with urlopen(Request(url, headers={"Range": "bytes=1000-"})) as response:
+            assert response.read() == content[1000:]
+        with urlopen(url) as response:
+            assert response.status == 200 and response.read() == content
+        with pytest.raises(HTTPError) as error:
+            urlopen(Request(url, headers={"Range": "bytes=5000-"}))
+        assert error.value.code == 416
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
