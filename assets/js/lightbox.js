@@ -71,6 +71,8 @@ if (gallery) {
     const video = motion.viewerVideo(link, () => openImage(link, false));
     activeVideo = video;
     viewer.sizeFrom(video, preview?.width, preview?.height);
+    // A click zooms an animation in, as it does a picture.
+    viewer.attachZoom(video);
     show(video, preview);
   }
 
@@ -112,7 +114,7 @@ if (gallery) {
 
   closeButton.addEventListener("click", closeLightbox);
   dialog.addEventListener("click", event => {
-    if (event.target === dialog || event.target.matches("video")) closeLightbox();
+    if (event.target === dialog) closeLightbox();
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && dialog.open) {

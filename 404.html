@@ -39,6 +39,9 @@ permalink: /404.html
               {% assign cover_alt = cover.alt | default: project.title | escape %}
               {% if cover_variant.sources %}
                 {% include artwork-picture.html variant=cover_variant sizes="(max-width: 760px) 50vw, 25vw" alt=cover_alt %}
+              {%- comment -%} An animation shows its poster here: an MP4's own file is not published. {%- endcomment -%}
+              {% elsif cover_variant.motion %}
+                <img src="{{ cover_variant.motion.poster | relative_url }}" width="{{ cover_variant.width }}" height="{{ cover_variant.height }}" alt="{{ cover_alt }}" loading="lazy">
               {% else %}
                 <img src="{{ '/' | append: cover_key | relative_url }}" alt="{{ cover_alt }}" loading="lazy">
               {% endif %}
