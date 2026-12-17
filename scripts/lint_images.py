@@ -2,6 +2,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from scripts.video_utils import VIDEO_SUFFIXES, first_frame
+
 
 ROOT = Path(__file__).resolve().parent.parent
 IMAGE_DIRECTORIES = (ROOT / "assets" / "images", ROOT / "projects")
@@ -9,17 +11,20 @@ IMAGE_FORMATS = {".gif", ".png", ".webp"}
 
 
 def main() -> int:
-    images = sorted(
-        image
+    files = sorted(
+        path
         for directory in IMAGE_DIRECTORIES
-        for image in directory.rglob("*")
-        if image.is_file() and image.suffix.lower() in IMAGE_FORMATS
+        for path in directory.rglob("*")
+        if path.is_file() and path.suffix.lower() in IMAGE_FORMATS | VIDEO_SUFFIXES
     )
-    for image_path in images:
-        with Image.open(image_path) as image:
+    for path in files:
+        if path.suffix.lower() in VIDEO_SUFFIXES:
+            first_frame(path)  # raises if the animation cannot be decoded
+            continue
+        with Image.open(path) as image:
             image.verify()
 
-    print(f"Validated {len(images)} image files.")
+    print(f"Validated {len(files)} image and animation files.")
     return 0
 
 

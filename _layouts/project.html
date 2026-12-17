@@ -69,14 +69,22 @@
           {% if responsive_image %}data-image-width="{{ responsive_image.width }}" data-image-height="{{ responsive_image.height }}"{% endif %}
         >
           {% if responsive_image.motion %}
-            {% assign lightbox_video = responsive_image.motion.lightbox_src | default: responsive_image.motion.src %}
-            {% assign lightbox_mp4 = responsive_image.motion.lightbox_mp4 | default: responsive_image.motion.mp4 %}
-            <a data-artwork-id="{{ artwork_id }}" class="lightbox-link motion-link{% if responsive_image.placeholder %} has-placeholder{% endif %}" href="{{ original_image_url }}" data-lightbox-video="{{ lightbox_video | relative_url }}" data-lightbox-mp4="{{ lightbox_mp4 | relative_url }}" aria-label="{{ image_alt }}"{% if responsive_image.placeholder %} style="background-image: url({{ responsive_image.placeholder }})"{% endif %}>
-            <video class="artwork-motion" width="{{ responsive_image.width }}" height="{{ responsive_image.height }}" aria-label="{{ image_alt }}" poster="{{ responsive_image.motion.poster | relative_url }}" muted loop playsinline preload="none">
-              <source src="{{ responsive_image.motion.src | relative_url }}" type="video/webm">
-              <source src="{{ responsive_image.motion.mp4 | relative_url }}" type="video/mp4">
-              <img src="{{ original_image_url }}" alt="{{ image_alt }}">
-            </video>
+            {% include motion-clip.html variant=responsive_image loop=image.loop %}
+            {% assign lightbox_video = motion_clip.lightbox_src | default: motion_clip.src %}
+            {% assign lightbox_mp4 = motion_clip.lightbox_mp4 | default: motion_clip.mp4 %}
+            {%- comment -%}
+              Where the video cannot play, a GIF shows itself; an MP4 cannot be an
+              image, so its poster stands in and the link opens the site's MP4 copy.
+            {%- endcomment -%}
+            {% if responsive_image.motion.still %}
+              {% assign motion_still = responsive_image.motion.still | relative_url %}
+              {% assign motion_href = lightbox_mp4 | relative_url %}
+            {% else %}
+              {% assign motion_still = original_image_url %}
+              {% assign motion_href = original_image_url %}
+            {% endif %}
+            <a data-artwork-id="{{ artwork_id }}" class="lightbox-link motion-link{% if responsive_image.placeholder %} has-placeholder{% endif %}" href="{{ motion_href }}" data-still="{{ motion_still }}" data-lightbox-video="{{ lightbox_video | relative_url }}" data-lightbox-mp4="{{ lightbox_mp4 | relative_url }}" data-loop="{{ image.loop | default: 'repeat' | escape }}" aria-label="{{ image_alt }}"{% if responsive_image.placeholder %} style="background-image: url({{ responsive_image.placeholder }})"{% endif %}>
+            {% include artwork-motion.html variant=responsive_image clip=motion_clip loop=image.loop alt=image_alt still=motion_still %}
           </a>
           {% elsif responsive_image %}
           <a data-artwork-id="{{ artwork_id }}" class="lightbox-link{% if responsive_image.placeholder %} has-placeholder{% endif %}" href="{{ original_image_url }}" data-lightbox-srcset="{% include lightbox-srcset.html variant=responsive_image original=original_image_url %}"{% if responsive_image.placeholder %} style="background-image: url({{ responsive_image.placeholder }})"{% endif %}>
@@ -100,6 +108,7 @@
     <script src="{{ '/assets/js/bio.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
     <script src="{{ '/assets/js/placeholders.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
     <script src="{{ '/assets/js/artwork-viewer.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+    <script src="{{ '/assets/js/artwork-motion.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
     <script src="{{ '/assets/js/lightbox.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
   </body>
 </html>

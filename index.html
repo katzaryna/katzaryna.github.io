@@ -47,6 +47,9 @@
             {% assign cover_key = project_directory | append: "/" | append: cover.file %}
             {% assign responsive_cover = site.data.generated_image_variants[cover_key] %}
             {% assign original_cover_url = "/" | append: cover_key | relative_url %}
+            {%- comment -%} Where an MP4 animation cannot play, its poster stands in (a GIF shows itself). {%- endcomment -%}
+            {% if responsive_cover.motion.still %}{% assign original_cover_url = responsive_cover.motion.still | relative_url %}{% endif %}
+            {% if responsive_cover.motion %}{% include motion-clip.html variant=responsive_cover loop=cover.loop %}{% endif %}
             {% assign cover_alt = cover.alt | default: project.title %}
             {% assign cover_stem = home_cover.file | split: "." | first %}
             {% assign cover_id = cover.caption | default: cover_stem | slugify %}
@@ -58,11 +61,14 @@
               href="{% if site.home_gallery.single_page %}{{ original_cover_url }}{% else %}{{ project.url | relative_url }}{% endif %}"
               style="--home-cover-position: {{ home_cover.crop_x | default: 50 }}% {{ home_cover.crop_y | default: 50 }}%{% if responsive_cover.placeholder %}; background-image: url({{ responsive_cover.placeholder }}){% endif %}"
               {% if site.home_gallery.single_page and responsive_cover.sources %}data-lightbox-srcset="{% include lightbox-srcset.html variant=responsive_cover original=original_cover_url %}"{% endif %}
+              {% if site.home_gallery.single_page and responsive_cover.motion %}data-still="{{ original_cover_url }}" data-lightbox-video="{{ motion_clip.lightbox_src | default: motion_clip.src | relative_url }}" data-lightbox-mp4="{{ motion_clip.lightbox_mp4 | default: motion_clip.mp4 | relative_url }}" data-loop="{{ cover.loop | default: 'repeat' | escape }}"{% endif %}
               {% if site.home_gallery.single_page %}data-project-title="{{ project.title | escape }}" data-image-title="{{ cover.caption | escape }}" data-image-description="{{ cover.description | escape }}" aria-label="Enlarge {{ project.title | escape }} cover"{% else %}aria-label="View {{ project.title | escape }} project"{% endif %}
             >
-              {% if responsive_cover %}
               {% assign cover_alt_escaped = cover_alt | escape %}
+              {% if responsive_cover.sources %}
               {% include artwork-picture.html variant=responsive_cover sizes=cover_sizes alt=cover_alt_escaped loading=cover_loading priority=forloop.first %}
+              {% elsif responsive_cover.motion %}
+              {% include artwork-motion.html variant=responsive_cover clip=motion_clip loop=cover.loop alt=cover_alt_escaped still=original_cover_url %}
               {% else %}
               <img src="{{ original_cover_url }}" alt="{{ cover_alt | escape }}" loading="{{ cover_loading }}"{{ cover_fetchpriority }}>
               {% endif %}
@@ -79,6 +85,8 @@
     {% include consent.html %}
     {% if site.home_gallery.compact %}<script src="{{ '/assets/js/gallery-intro.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>{% endif %}
     <script src="{{ '/assets/js/placeholders.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+    <script src="{{ '/assets/js/artwork-motion.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+    <script src="{{ '/assets/js/home-motion.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
     {% if site.home_gallery.single_page %}
       <script src="{{ '/assets/js/artwork-viewer.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
       <script src="{{ '/assets/js/home-lightbox.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>

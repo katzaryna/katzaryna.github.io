@@ -39,6 +39,7 @@ IMAGE_FIELDS = (
     ("alt", "Alt-текст"),
 )
 ALIGN_NAMES = {"left": "слева", "center": "по центру", "right": "справа"}
+LOOP_NAMES = {"repeat": "по кругу", "pingpong": "туда и обратно", "reverse": "задом наперёд", "once": "один раз"}
 
 
 def plural(count: int, one: str, few: str, many: str) -> str:
@@ -341,6 +342,9 @@ def project_changes(before: tuple[dict, str] | None, after: tuple[dict, str] | N
             details.append(f"{file}: {'отмечена' if image.get('cover') else 'снята'} как обложка на главной")
         if (previous.get("span_columns"), previous.get("row")) != (image.get("span_columns"), image.get("row")):
             details.append(f"{file}: изменена ширина или ряд в сетке")
+        if (previous.get("loop") or "repeat") != (image.get("loop") or "repeat"):
+            loop = image.get("loop") or "repeat"
+            details.append(f"{file}: анимация играет {LOOP_NAMES.get(loop, loop)}")
     renamed = {old_file: new_file for new_file, old_file in replaced.items()}
     old_order = [renamed.get(file, file) for file in old_images]
     kept_old = [file for file in old_order if file in new_images]

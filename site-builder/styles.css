@@ -213,6 +213,7 @@ main { padding: 20px; }
 .tile-star[aria-pressed="true"]:hover { color: #fff; }
 .tile-warning { position: absolute; top: 6px; right: 6px; padding: 2px 7px; border-radius: 10px; background: #fff4e0; color: var(--warning); font-size: 11px; font-weight: 700; }
 .tile-span { position: absolute; right: 6px; bottom: 34px; padding: 1px 6px; border-radius: 4px; background: rgb(0 0 0 / 55%); color: #fff; font-size: 11px; }
+.tile-motion { position: absolute; left: 6px; bottom: 34px; padding: 1px 6px; border-radius: 4px; background: rgb(0 0 0 / 55%); color: #fff; font-size: 11px; }
 .drop-tile { display: grid; min-height: 184px; place-content: center; gap: 4px; padding: 12px; border: 2px dashed var(--line-strong); border-radius: 9px; background: transparent; color: var(--muted); text-align: center; }
 .drop-tile:hover, .image-card.is-drop-active .drop-tile { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark); }
 .drop-tile strong { font-size: 22px; font-weight: 400; }

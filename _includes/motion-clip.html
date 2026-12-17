@@ -1,0 +1,9 @@
+{%- comment -%}
+  Sets motion_clip: the video copies of animation `variant` for its `loop`.
+  Played there and back or backwards, it has copies of its own (made by
+  generate_image_variants.py); until they are built, the ordinary ones play.
+{%- endcomment -%}
+{%- assign motion_clip = include.variant.motion -%}
+{%- if include.loop == "pingpong" or include.loop == "reverse" -%}
+  {%- assign motion_clip = include.variant.motion[include.loop] | default: include.variant.motion -%}
+{%- endif -%}

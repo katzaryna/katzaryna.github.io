@@ -1,6 +1,6 @@
 ---
 # Sitemap for search engines: the home page and every project page, with the
-# project's artworks (full-size originals) for image search.
+# project's artworks (full-size originals; an animation kept as MP4 by its poster) for image search.
 layout: null
 ---
 <?xml version="1.0" encoding="UTF-8"?>
@@ -14,8 +14,11 @@ layout: null
   <url>
     <loc>{{ project.url | absolute_url | xml_escape }}</loc>
     {%- for image in project.images %}
+    {%- assign image_key = project_directory | append: "/" | append: image.file %}
+    {%- assign image_path = "/" | append: image_key %}
+    {%- assign image_path = site.data.generated_image_variants[image_key].motion.still | default: image_path %}
     <image:image>
-      <image:loc>{{ "/" | append: project_directory | append: "/" | append: image.file | absolute_url | xml_escape }}</image:loc>
+      <image:loc>{{ image_path | absolute_url | xml_escape }}</image:loc>
     </image:image>
     {%- endfor %}
   </url>

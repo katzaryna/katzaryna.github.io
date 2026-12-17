@@ -1,0 +1,11 @@
+{%- comment -%}
+  An animation's preview video (assets/js/artwork-motion.js plays it).
+  variant: its entry in generated_image_variants; clip: the copies to play
+  (motion-clip.html picks them); loop: how it plays (video_utils.LOOP_MODES);
+  still: the picture shown where video cannot play; alt.
+{%- endcomment -%}
+<video class="artwork-motion" width="{{ include.variant.width }}" height="{{ include.variant.height }}" aria-label="{{ include.alt }}" poster="{{ include.variant.motion.poster | relative_url }}" data-still="{{ include.still }}" data-loop="{{ include.loop | default: 'repeat' }}" muted{% unless include.loop == "once" %} loop{% endunless %} playsinline preload="none">
+  <source src="{{ include.clip.src | relative_url }}" type="video/webm">
+  <source src="{{ include.clip.mp4 | relative_url }}" type="video/mp4">
+  <img src="{{ include.still }}" alt="{{ include.alt }}">
+</video>

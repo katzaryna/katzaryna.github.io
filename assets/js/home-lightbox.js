@@ -4,7 +4,8 @@
 // the same close button at the top right; Escape or a click beside the image
 // also closes it. A click on the image zooms it (artwork-viewer.js). While a
 // cover is open its address (#its-title) is in the URL, with a copy-link
-// button beside the close button; opening that address opens the cover.
+// button beside the close button; opening that address opens the cover. An
+// animated cover plays in the viewer (artwork-motion.js).
 (() => {
   const gallery = document.querySelector("#gallery");
   if (!gallery) return;
@@ -35,24 +36,51 @@
   dialog.tabIndex = -1;
 
   const viewer = window.artworkViewer;
+  const motion = window.artworkMotion;
+  let activeVideo;
   dialog.querySelector(".cover-viewer-close").after(...viewer.shareControls());
   const links = [...gallery.querySelectorAll(".home-lightbox-link")];
   viewer.assignAddresses(links);
 
-  function show(link) {
-    activeLink = link;
-    viewer.showAddress(link);
-    const thumbnail = link.querySelector("img");
+  function stillImage(link, thumbnail) {
     const image = document.createElement("img");
     if (link.dataset.lightboxSrcset) {
       image.srcset = link.dataset.lightboxSrcset;
       image.sizes = "(max-width: 760px) 100vw, 70vw";
     }
-    image.src = link.href;
-    image.alt = thumbnail?.alt ?? "";
+    image.src = link.dataset.still || link.href;
+    image.alt = thumbnail?.alt ?? thumbnail?.getAttribute("aria-label") ?? "";
     viewer.prepareImage(image, thumbnail);
     viewer.attachZoom(image);
     image.tabIndex = -1;
+    return image;
+  }
+
+  // An animation that cannot play gives way to its still picture.
+  function videoFailed(link) {
+    if (activeLink !== link || !activeVideo) return;
+    activeVideo = null;
+    const image = stillImage(link, motion.thumbnailOf(link));
+    imagePane.replaceChildren(image);
+    image.focus({ preventScroll: true });
+  }
+
+  function artwork(link, thumbnail) {
+    if (!link.dataset.lightboxVideo) return stillImage(link, thumbnail);
+    const video = motion.viewerVideo(link, () => videoFailed(link));
+    viewer.sizeFrom(video, thumbnail?.width, thumbnail?.height);
+    video.tabIndex = -1;
+    activeVideo = video;
+    return video;
+  }
+
+  function show(link) {
+    if (activeVideo) motion.stop(activeVideo);
+    activeVideo = null;
+    activeLink = link;
+    viewer.showAddress(link);
+    const thumbnail = motion.thumbnailOf(link);
+    const image = artwork(link, thumbnail);
 
     projectTitle.textContent = link.dataset.projectTitle ?? "";
     imageTitle.textContent = link.dataset.imageTitle ?? "";
@@ -71,15 +99,16 @@
       // The picture takes focus, without scrolling: focusing the text made
       // phones scroll the title to the middle, past the picture.
       image.focus({ preventScroll: true });
+      document.dispatchEvent(new Event("cover-viewer-toggle"));
       return image;
     });
   }
 
   function hide() {
     if (!dialog.open) return;
-    viewer.morph(imagePane.querySelector("img"), () => {
+    viewer.morph(imagePane.querySelector("img, video"), () => {
       dialog.close();
-      return activeLink?.querySelector("img");
+      return motion.thumbnailOf(activeLink);
     });
   }
 
@@ -100,6 +129,9 @@
     hide();
   });
   dialog.addEventListener("close", () => {
+    if (activeVideo) motion.stop(activeVideo);
+    activeVideo = null;
+    document.dispatchEvent(new Event("cover-viewer-toggle"));
     viewer.clearAddress(activeLink);
     activeLink?.focus({ preventScroll: true });
   });

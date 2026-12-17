@@ -5,6 +5,7 @@ from io import BytesIO
 import json
 from pathlib import Path
 import subprocess
+import tempfile
 import tomli
 
 from PIL import Image, ImageChops, ImageCms, ImageDraw, ImageOps
@@ -13,7 +14,11 @@ import imageio_ffmpeg
 
 from scripts.embed_image_metadata import site_metadata, xmp_packet
 from scripts.image_utils import SRGB_PROFILE, SRGB_PROFILE_BYTES, color_manage_image
-from scripts.project_files import unreferenced_images
+from scripts.project_files import animation_loops, unreferenced_images
+from scripts.video_utils import (
+    BAKED_LOOPS, REC709_TAGS, RGB_TO_REC709, VIDEO_SUFFIXES, bake_loop, first_frame as video_first_frame,
+    frame_times, steady_rate,
+)
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -167,7 +172,14 @@ def create_animation_videos(
     webm_output = output_directory / f"{stem}.webm"
     mp4_output = output_directory / f"{stem}.mp4"
     output_directory.mkdir(parents=True, exist_ok=True)
-    scale_filter = f"scale=w='trunc(min({maximum_width},iw)/2)*2':h=-2:flags=lanczos"
+    # A steady frame rate (GIF frames are often of uneven length, which leaves an
+    # MP4 with a wrong total length), and Rec. 709 like the master MP4s
+    # (video_utils), so the video and its sRGB poster match.
+    rate = steady_rate(*frame_times(source))
+    scale_filter = (
+        f"fps={rate},scale=w='trunc(min({maximum_width},iw)/2)*2':h=-2:flags=lanczos:{RGB_TO_REC709},"
+        f"format=yuv420p,{REC709_TAGS}"
+    )
 
     subprocess.run(
         [
@@ -220,7 +232,8 @@ def rights_xmp() -> bytes | None:
 def settings_fingerprint() -> str:
     """Anything that changes the output: settings, the code that renders it and the rights metadata."""
     digest = hashlib.sha256()
-    for path in (ROOT / "config" / "image_optimization.toml", Path(__file__), Path(__file__).with_name("image_utils.py")):
+    scripts = Path(__file__).parent
+    for path in (ROOT / "config" / "image_optimization.toml", Path(__file__), scripts / "image_utils.py", scripts / "video_utils.py"):
         digest.update(path.read_bytes())
     digest.update(rights_xmp() or b"")
     return digest.hexdigest()
@@ -240,65 +253,96 @@ def read_cache() -> dict:
     return cache if isinstance(cache, dict) else {}
 
 
-def build_source(source: Path, key: str, output_directory: Path, ffmpeg: str, variants: dict, expected_files: set,
-                 xmp: bytes | None = None) -> None:
-    with Image.open(source) as opened:
-        if getattr(opened, "n_frames", 1) > 1:
-            motion_video = output_directory / "animation.webm"
-            motion_mp4 = output_directory / "animation.mp4"
-            lightbox_video = output_directory / "lightbox-animation.webm"
-            lightbox_mp4 = output_directory / "lightbox-animation.mp4"
-            motion_poster = output_directory / "poster.webp"
-            motion_video, motion_mp4 = create_animation_videos(
-                source,
-                motion_video.parent,
-                ffmpeg,
-                PREVIEW_MAX_WIDTH,
-                PREVIEW_WEBM_CRF,
-                PREVIEW_MP4_CRF,
+def site_path(path: Path) -> str:
+    return "/" + path.relative_to(ROOT).as_posix()
+
+
+def baked_clips(source: Path, output_directory: Path, ffmpeg: str, expected_files: set, loops: set) -> dict:
+    """Copies of the animation played there and back or backwards, for the loops the projects ask for."""
+    clips = {}
+    for mode in sorted(loops & set(BAKED_LOOPS)):
+        with tempfile.TemporaryDirectory(prefix="loop-") as directory:
+            working = Path(directory) / f"{mode}.mkv"
+            bake_loop(source, mode, working, LIGHTBOX_MAX_WIDTH)
+            preview_video, preview_mp4 = create_animation_videos(
+                working, output_directory, ffmpeg, PREVIEW_MAX_WIDTH, PREVIEW_WEBM_CRF, PREVIEW_MP4_CRF,
+                filename_prefix=f"{mode}-",
             )
             lightbox_video, lightbox_mp4 = create_animation_videos(
-                source,
-                lightbox_video.parent,
-                ffmpeg,
-                LIGHTBOX_MAX_WIDTH,
-                LIGHTBOX_WEBM_CRF,
-                LIGHTBOX_MP4_CRF,
-                filename_prefix="lightbox-",
+                working, output_directory, ffmpeg, LIGHTBOX_MAX_WIDTH, LIGHTBOX_WEBM_CRF, LIGHTBOX_MP4_CRF,
+                filename_prefix=f"{mode}-lightbox-",
             )
+        expected_files.update((preview_video, preview_mp4, lightbox_video, lightbox_mp4))
+        clips[mode] = {
+            "src": site_path(preview_video),
+            "mp4": site_path(preview_mp4),
+            "lightbox_src": site_path(lightbox_video),
+            "lightbox_mp4": site_path(lightbox_mp4),
+        }
+    return clips
 
+
+def build_motion(source: Path, key: str, output_directory: Path, ffmpeg: str, variants: dict, expected_files: set,
+                 poster_frame: Image.Image, size: tuple[int, int], still: bool, loops: set) -> None:
+    """Video copies of an animation (an animated GIF or a master MP4) and a WebP poster.
+
+    `still` lists the poster as the picture to show where the video cannot play:
+    a GIF can show itself, an MP4 cannot be an <img>. `loops` are the ways
+    projects play it (video_utils.LOOP_MODES); those a browser cannot play
+    from the ordinary copy get copies of their own, under their names.
+    """
+    motion_video, motion_mp4 = create_animation_videos(
+        source, output_directory, ffmpeg, PREVIEW_MAX_WIDTH, PREVIEW_WEBM_CRF, PREVIEW_MP4_CRF,
+    )
+    lightbox_video, lightbox_mp4 = create_animation_videos(
+        source, output_directory, ffmpeg, LIGHTBOX_MAX_WIDTH, LIGHTBOX_WEBM_CRF, LIGHTBOX_MP4_CRF,
+        filename_prefix="lightbox-",
+    )
+    motion_poster = output_directory / "poster.webp"
+    poster_width = min(960, poster_frame.width)
+    poster_height = max(1, round(poster_frame.height * poster_width / poster_frame.width))
+    if poster_width < poster_frame.width:
+        poster_frame = poster_frame.resize((poster_width, poster_height), Image.Resampling.LANCZOS)
+    poster_frame.save(
+        motion_poster,
+        "WEBP",
+        quality=WEBP_QUALITY,
+        method=6,
+        icc_profile=poster_frame.info["icc_profile"],
+    )
+    expected_files.update((motion_video, motion_mp4, lightbox_video, lightbox_mp4, motion_poster))
+    placeholder = placeholder_data_uri(poster_frame)
+    poster = site_path(motion_poster)
+    variants[key] = {
+        "width": size[0],
+        "height": size[1],
+        **({"placeholder": placeholder} if placeholder else {}),
+        "motion": {
+            "src": site_path(motion_video),
+            "mp4": site_path(motion_mp4),
+            "lightbox_src": site_path(lightbox_video),
+            "lightbox_mp4": site_path(lightbox_mp4),
+            "poster": poster,
+            **({"still": poster} if still else {}),
+            **baked_clips(source, output_directory, ffmpeg, expected_files, loops),
+        },
+    }
+
+
+def build_source(source: Path, key: str, output_directory: Path, ffmpeg: str, variants: dict, expected_files: set,
+                 xmp: bytes | None = None, loops: set | None = None) -> None:
+    if source.suffix.lower() in VIDEO_SUFFIXES:
+        frame = video_first_frame(source)
+        build_motion(source, key, output_directory, ffmpeg, variants, expected_files, frame, frame.size,
+                     still=True, loops=loops or set())
+        return
+
+    with Image.open(source) as opened:
+        if getattr(opened, "n_frames", 1) > 1:
             opened.seek(0)
             first_frame = color_manage_image(ImageOps.exif_transpose(opened.copy()))
-            poster_width = min(960, first_frame.width)
-            poster_height = max(1, round(first_frame.height * poster_width / first_frame.width))
-            if poster_width < first_frame.width:
-                first_frame = first_frame.resize(
-                    (poster_width, poster_height),
-                    Image.Resampling.LANCZOS,
-                )
-            first_frame.save(
-                motion_poster,
-                "WEBP",
-                quality=WEBP_QUALITY,
-                method=6,
-                icc_profile=first_frame.info["icc_profile"],
-            )
-            expected_files.update(
-                (motion_video, motion_mp4, lightbox_video, lightbox_mp4, motion_poster)
-            )
-            placeholder = placeholder_data_uri(first_frame)
-            variants[key] = {
-                "width": opened.width,
-                "height": opened.height,
-                **({"placeholder": placeholder} if placeholder else {}),
-                "motion": {
-                    "src": "/" + motion_video.relative_to(ROOT).as_posix(),
-                    "mp4": "/" + motion_mp4.relative_to(ROOT).as_posix(),
-                    "lightbox_src": "/" + lightbox_video.relative_to(ROOT).as_posix(),
-                    "lightbox_mp4": "/" + lightbox_mp4.relative_to(ROOT).as_posix(),
-                    "poster": "/" + motion_poster.relative_to(ROOT).as_posix(),
-                },
-            }
+            build_motion(source, key, output_directory, ffmpeg, variants, expected_files, first_frame,
+                         (opened.width, opened.height), still=False, loops=loops or set())
             return
 
         if source.suffix.lower() not in STATIC_FORMATS or getattr(opened, "n_frames", 1) != 1:
@@ -375,10 +419,18 @@ def create_variants() -> None:
         for project_directory in PROJECTS.iterdir() if project_directory.is_dir()
         for path in unreferenced_images(project_directory)
     }
+    # Only the loops that need copies of their own change what is built.
+    baked_loops = {
+        (project_directory / filename).relative_to(ROOT).as_posix(): modes & set(BAKED_LOOPS)
+        for project_directory in PROJECTS.iterdir() if project_directory.is_dir()
+        for filename, modes in animation_loops(project_directory).items()
+    }
+
     def process(source: Path, output_directory: Path) -> None:
         nonlocal reused, built
         key = source.relative_to(ROOT).as_posix()
-        digest = source_digest(source, settings)
+        loops = baked_loops.get(key, set())
+        digest = source_digest(source, settings + "".join(f"|{mode}" for mode in sorted(loops)))
         cached = cache.get(key)
         if cached and cached["digest"] == digest and all((ROOT / path).is_file() for path in cached["files"]):
             if cached["entry"] is not None:
@@ -388,7 +440,7 @@ def create_variants() -> None:
             reused += 1
             return
         before = set(expected_files)
-        build_source(source, key, output_directory, ffmpeg, variants, expected_files, xmp)
+        build_source(source, key, output_directory, ffmpeg, variants, expected_files, xmp, loops)
         new_cache[key] = {
             "digest": digest,
             "entry": variants.get(key),
@@ -397,7 +449,7 @@ def create_variants() -> None:
         built += 1
 
     for source in sorted(PROJECTS.rglob("*")):
-        if not source.is_file() or source.suffix.lower() not in STATIC_FORMATS | {".gif"}:
+        if not source.is_file() or source.suffix.lower() not in STATIC_FORMATS | {".gif"} | VIDEO_SUFFIXES:
             continue
         if source in unused:
             continue
