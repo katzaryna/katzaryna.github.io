@@ -66,7 +66,7 @@ images:
   cover: true
   caption: A speculative illustration project for Kneipp, inspired by four fragrances
   description: Each scent — Cedar, Lavender, Water Mint and Wild Peony — unfolds into its own little world, with a unique landscape, colour palette and mood. Through plants, colours and imaginative scenes, the illustrations translate fragrances into visual experiences, capturing the beauty and diversity of nature, a moment of relaxation and the feeling of a peaceful spa retreat.
-- file: lavenda-large.webp
+- file: dream-2.mp4
   alt: 'Key artwork for Kneipp Lavender: a woman sleeps draped over the edge of a clawfoot bathtub in a field of tall lavender under a full moon, with dandelion seeds floating around'
   cover: true
   caption: A speculative illustration project for Kneipp, inspired by four fragrances
