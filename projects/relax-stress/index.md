@@ -36,7 +36,7 @@ images:
 
 
     The illustrations explore the tension between wanting to make the most of our free time and needing to slow down and enjoy it, without expectations or a checklist of things to accomplish.'
-- file: img-0637.webp
+- file: dream-5.mp4
   alt: A flat illustration in warm orange and yellow tones with turquoise accents. A pink rolling suitcase stands with its handle pulled up and a luggage tag attached. The suitcase is drawn as if you could see through it, and work and vacation items are mixed together inside. The work items are a laptop with a chart on the screen, a mouse, planners, stacks of papers, a calendar with dates marked, a to-do list with a pencil, a stopwatch, an alarm clock and a cup of coffee. The beach items are a blue swimsuit, flip-flops, white sunglasses and a flower. There are also dumbbells and a measuring tape. A wide-brimmed turquoise sun hat with a bow hangs over one corner of the suitcase. The background is white with vertical dotted lines.
   cover: true
   caption: An Illustration About the Pressure to Have the Perfect Day Off
