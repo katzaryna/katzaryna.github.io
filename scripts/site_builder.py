@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass, field
+import faulthandler
 import functools
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
@@ -10,13 +11,17 @@ import json
 import mimetypes
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+import traceback
+from types import TracebackType
 import unicodedata
 from urllib.parse import parse_qs, unquote, urlsplit
 
@@ -1350,6 +1355,99 @@ class SiteRepository:
         return "\n".join(output)[-3000:]
 
 
+RUN_MARKER = Path(".builder-cache") / "builder.pid"
+# Requests slower than this are logged even when they succeed.
+SLOW_REQUEST_SECONDS = 5.0
+# Browsers ask for these on their own; their absence is no problem.
+UNLOGGED_MISSES = ("/favicon.ico", "/.well-known/")
+CLIENT_LOG_LIMIT = 2000
+INTERNAL_ERROR = (
+    "Внутренняя ошибка конструктора, подробности записаны в журнал. Попробуйте ещё раз; если повторится — "
+    "на вкладке «Публикация» нажмите «Скопировать отчёт» и отправьте его тому, кто помогает с сайтом."
+)
+
+
+def log(message: str, level: str = "") -> None:
+    """Write one timestamped entry to the builder's log.
+
+    The log is stderr, which the Mac launcher appends to .builder-cache/builder.log.
+    Problems carry the level ERROR or WARN, so they can be found by searching for it.
+    """
+    stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+    text = message.strip().replace("\n", "\n    ")
+    print(f"{stamp} {level} {text}" if level else f"{stamp} {text}", file=sys.stderr, flush=True)
+
+
+def log_uncaught(kind: type[BaseException], error: BaseException, trace: TracebackType | None) -> None:
+    if issubclass(kind, KeyboardInterrupt):
+        return
+    log("The builder stopped on an error:\n" + "".join(traceback.format_exception(kind, error, trace)), "ERROR")
+
+
+def log_thread_error(arguments: threading.ExceptHookArgs) -> None:
+    if arguments.exc_type is SystemExit:
+        return
+    trace = "".join(traceback.format_exception(arguments.exc_type, arguments.exc_value, arguments.exc_traceback))
+    log(f"Error in background thread {arguments.thread.name if arguments.thread else '?'}:\n{trace}", "ERROR")
+
+
+def process_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def note_previous_run(root: Path) -> None:
+    """Log when the previous builder vanished without stopping: killed by macOS, crashed, or the Mac lost power.
+
+    A running builder keeps RUN_MARKER and removes it when it stops properly.
+    """
+    marker = root / RUN_MARKER
+    try:
+        previous = json.loads(marker.read_text(encoding="utf-8"))
+        pid = int(previous["pid"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return
+    if pid != os.getpid() and not process_alive(pid):
+        log(
+            f"The previous builder (pid {pid}, started {previous.get('started', '?')}) ended without stopping "
+            "properly: it was killed (for example by macOS), crashed, or the Mac was switched off.",
+            "WARN",
+        )
+
+
+def write_run_marker(root: Path) -> None:
+    marker = root / RUN_MARKER
+    try:
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text(json.dumps({"pid": os.getpid(), "started": time.strftime("%Y-%m-%d %H:%M:%S")}))
+    except OSError as error:
+        log(f"Could not write {marker}: {error}", "WARN")
+
+
+def remove_run_marker(root: Path) -> None:
+    (root / RUN_MARKER).unlink(missing_ok=True)
+
+
+def code_version(root: Path) -> str:
+    try:
+        result = subprocess.run(
+            ["git", "log", "-1", "--format=%h %cs"], cwd=root, capture_output=True, text=True, timeout=5, check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    return result.stdout.strip() or "unknown"
+
+
+def stop_on_signal(number: int, _frame: object) -> None:
+    log(f"Stopping: received {signal.Signals(number).name}.")
+    raise SystemExit(0)
+
+
 class BuilderServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -1396,6 +1494,57 @@ def requested_range(header: str, size: int) -> tuple[int, int] | None:
 
 class BuilderHandler(BaseHTTPRequestHandler):
     server: BuilderServer
+    _status: int | None = None
+    _problem = ""
+
+    def handle_one_request(self) -> None:
+        """Handle a request and log it when it matters: when it changed something, failed, or was slow.
+
+        Successful reads are not logged; they would bury the problems. An unexpected error is logged with
+        its traceback and answered with a message the builder can show.
+        """
+        self.command = None
+        self._status = None
+        self._problem = ""
+        started = time.monotonic()
+        try:
+            super().handle_one_request()
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True
+            self._problem = "the browser closed the connection before the answer was sent"
+        except Exception:  # noqa: BLE001 - anything unexpected must reach the log
+            self.close_connection = True
+            self._problem = "unexpected error:\n" + traceback.format_exc()
+            if self._status is None:
+                try:
+                    self._send_json(500, {"error": INTERNAL_ERROR})
+                except OSError:
+                    pass
+        self._log_request(time.monotonic() - started)
+
+    def _log_request(self, seconds: float) -> None:
+        if not self.command:
+            return
+        path = urlsplit(self.path).path
+        if path == "/api/client-log":
+            return
+        status = self._status
+        if status == 404 and path.startswith(UNLOGGED_MISSES):
+            return
+        failed = status is None or status >= 400 or bool(self._problem)
+        slow = seconds >= SLOW_REQUEST_SECONDS
+        if self.command == "GET" and not failed and not slow:
+            return
+        level = "ERROR" if status is None or status >= 500 else "WARN" if failed or slow else ""
+        line = f"{self.command} {self.path} → {status or 'no answer'} in {seconds:.1f} s"
+        log(f"{line}: {self._problem}" if self._problem else line, level)
+
+    def send_response(self, code: int, message: str | None = None) -> None:
+        self._status = code
+        super().send_response(code, message)
+
+    def log_request(self, code: int | str = "-", size: int | str = "-") -> None:
+        """Requests are logged once they are answered, by _log_request."""
 
     def do_GET(self) -> None:
         if not self._check_local_request():
@@ -1496,6 +1645,12 @@ class BuilderHandler(BaseHTTPRequestHandler):
                 # About a minute: Google PageSpeed for phone and computer, and the site's key addresses.
                 with self.server.health_lock:
                     self._send_json(200, site_health.live_checks(self.server.repository.root))
+            elif path == "/api/client-log":
+                # Errors the builder showed or met in the browser, so they reach the log too.
+                kind = "ERROR" if payload.get("kind") == "error" else "WARN"
+                where = "Browser error" if kind == "ERROR" else "Shown to the user"
+                log(f"{where}: {str(payload.get('message', ''))[:CLIENT_LOG_LIMIT]}", kind)
+                self._send_json(200, {"ok": True})
             elif path == "/api/restart":
                 self._send_json(200, {"ok": True})
                 threading.Thread(target=restart_process, daemon=True).start()
@@ -1644,10 +1799,11 @@ class BuilderHandler(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
     def _send_error(self, error: BuilderError | PublishError) -> None:
+        self._problem = str(error)
         self._send_json(error.status, {"error": str(error)})
 
     def log_message(self, format_string: str, *args: object) -> None:
-        super().log_message(format_string, *args)
+        log(format_string % args, "WARN")
 
 
 class PreviewHandler(BaseHTTPRequestHandler):
@@ -1694,13 +1850,22 @@ class PreviewHandler(BaseHTTPRequestHandler):
     def _send_not_found(self) -> None:
         self.send_error(404, "Preview file not found.")
 
+    def log_request(self, code: int | str = "-", size: int | str = "-") -> None:
+        """Only missing files are logged: the preview loads many, and a missing one is a broken link."""
+        path = urlsplit(self.path).path
+        if str(code).isdigit() and int(code) >= 400 and not path.startswith(UNLOGGED_MISSES):
+            log(f"Preview: {self.command} {self.path} → {code}", "WARN")
+
     def log_message(self, format_string: str, *args: object) -> None:
-        super().log_message(format_string, *args)
+        if format_string.startswith("code %d"):
+            return  # send_error's own note about a request log_request has already logged
+        log(f"Preview: {format_string % args}", "WARN")
 
 
 def restart_process() -> None:
     """Replace this process with a fresh builder, e.g. after its code was updated."""
     time.sleep(0.5)  # let the response reach the browser
+    log("Restarting with the updated code.")
     os.chdir(ROOT)
     os.execv(sys.executable, [sys.executable, "-m", "scripts.site_builder", *sys.argv[1:]])
 
@@ -1711,6 +1876,12 @@ def main() -> None:
     port = parser.parse_args().port
     if not 1 <= port <= 65535:
         parser.error("--port must be between 1 and 65535")
+
+    sys.excepthook = log_uncaught
+    threading.excepthook = log_thread_error
+    # A crash inside a native library (images, video) leaves a traceback in the log instead of nothing.
+    faulthandler.enable()
+    note_previous_run(ROOT)
 
     repository = SiteRepository(ROOT)
     preview_server = PreviewServer(("127.0.0.1", 0), repository)
@@ -1724,13 +1895,24 @@ def main() -> None:
         preview_server.server_close()
         preview_thread.join(timeout=2)
         raise
-    print(f"Site builder running at http://127.0.0.1:{port} (Ctrl+C to stop)")
-    print(f"Built-site preview will be served at {preview_url}")
+    for number in (signal.SIGTERM, signal.SIGHUP):
+        # Keep a signal ignored on purpose (as nohup does with SIGHUP) ignored.
+        if signal.getsignal(number) is signal.SIG_DFL:
+            signal.signal(number, stop_on_signal)
+    write_run_marker(ROOT)
+    mac_version = platform.mac_ver()[0]
+    log(
+        f"Builder started at http://127.0.0.1:{port}/ (Ctrl+C to stop): pid {os.getpid()}, code {code_version(ROOT)}, "
+        f"Python {platform.python_version()}" + (f", macOS {mac_version}" if mac_version else "")
+    )
+    log(f"Built-site preview is served at {preview_url}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nStopping site builder.")
+        log("Stopping: Ctrl+C.")
     finally:
+        remove_run_marker(ROOT)
+        log("Builder stopped.")
         server.server_close()
         preview_server.shutdown()
         preview_server.server_close()

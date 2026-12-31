@@ -888,3 +888,101 @@ def test_builder_serves_a_project_video_in_parts_for_safari(tmp_path: Path) -> N
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
+
+
+def start_builder(repository: SiteRepository) -> tuple[BuilderServer, threading.Thread, str]:
+    server = BuilderServer(("127.0.0.1", 0), repository, "http://127.0.0.1:1/")
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    return server, thread, f"http://127.0.0.1:{server.server_port}"
+
+
+def post_json(url: str, payload: dict) -> Request:
+    return Request(url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"}, method="POST")
+
+
+def test_builder_logs_problems_but_not_successful_reads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    repository = create_site(tmp_path)
+    server, thread, base_url = start_builder(repository)
+    try:
+        with urlopen(f"{base_url}/api/state"):
+            pass
+        with urlopen(f"{base_url}/api/status"):
+            pass
+        assert capsys.readouterr().err == ""
+
+        with pytest.raises(HTTPError) as missing:
+            urlopen(f"{base_url}/api/projects/nothing/images/01.jpg")
+        with pytest.raises(HTTPError):
+            urlopen(f"{base_url}/favicon.ico")
+        with urlopen(post_json(f"{base_url}/api/client-log", {"kind": "shown", "message": "Не сохранилось"})):
+            pass
+        with urlopen(post_json(f"{base_url}/api/client-log", {"kind": "error", "message": "TypeError: boom"})):
+            pass
+
+        def broken_state() -> dict:
+            raise KeyError("covers")
+
+        monkeypatch.setattr(repository, "state", broken_state)
+        with pytest.raises(HTTPError) as crashed:
+            urlopen(f"{base_url}/api/state")
+        assert crashed.value.code == 500
+        assert json.loads(crashed.value.read())["error"] == site_builder.INTERNAL_ERROR
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+    lines = capsys.readouterr().err.splitlines()
+    problem = json.loads(missing.value.read())["error"]
+    assert any(" WARN GET /api/projects/nothing/images/01.jpg → 404 in " in line and problem in line for line in lines)
+    assert not any("favicon" in line or "client-log" in line for line in lines)
+    assert any(line.endswith(" WARN Shown to the user: Не сохранилось") for line in lines)
+    assert any(line.endswith(" ERROR Browser error: TypeError: boom") for line in lines)
+    assert any(" ERROR GET /api/state → 500 in " in line and "unexpected error:" in line for line in lines)
+    assert any("KeyError: 'covers'" in line for line in lines)
+
+
+def test_builder_logs_changes_with_their_outcome(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    repository = create_site(tmp_path)
+    server, thread, base_url = start_builder(repository)
+    try:
+        with urlopen(post_json(f"{base_url}/api/projects", {"slug": "new-work", "title": "New work"})):
+            pass
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+    [line] = capsys.readouterr().err.splitlines()
+    assert " POST /api/projects → 201 in " in line
+    assert " WARN " not in line and " ERROR " not in line
+
+
+def test_builder_notes_when_the_previous_run_vanished(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    marker = tmp_path / site_builder.RUN_MARKER
+    marker.parent.mkdir(parents=True)
+    gone = subprocess.Popen(["true"])
+    gone.wait()
+
+    marker.write_text(json.dumps({"pid": gone.pid, "started": "2026-12-31 13:02:13"}))
+    site_builder.note_previous_run(tmp_path)
+    assert f"WARN The previous builder (pid {gone.pid}, started 2026-12-31 13:02:13) ended without stopping" in (
+        capsys.readouterr().err
+    )
+
+    for pid in (site_builder.os.getpid(), site_builder.os.getppid()):  # this run after a restart; a live one
+        marker.write_text(json.dumps({"pid": pid}))
+        site_builder.note_previous_run(tmp_path)
+    site_builder.remove_run_marker(tmp_path)
+    site_builder.note_previous_run(tmp_path)
+    assert capsys.readouterr().err == ""
+
+
+def test_builder_marks_a_running_builder(tmp_path: Path) -> None:
+    site_builder.write_run_marker(tmp_path)
+    assert json.loads((tmp_path / site_builder.RUN_MARKER).read_text())["pid"] == site_builder.os.getpid()
+    site_builder.remove_run_marker(tmp_path)
+    assert not (tmp_path / site_builder.RUN_MARKER).exists()

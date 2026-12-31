@@ -662,8 +662,12 @@ the site to `~/katzaryna-site`, installs the dependencies, and adds a
 remote changes, reinstalls dependencies when their lock files change, starts
 the builder as a hidden helper app (`.builder-cache/builder-server.app`, since
 macOS kills whatever an app leaves running when it exits), and opens it in the
-browser (or just opens it when it is already running). Its log is `.builder-cache/builder.log`. Running
-the setup again is safe.
+browser (or just opens it when it is already running). Its log is
+`.builder-cache/builder.log`: it records starts and stops, changes she makes,
+and problems, marked `ERROR` or `WARN`, including errors the builder showed her
+and a builder that vanished without stopping (killed by macOS, say).
+Successful reads are left out. The help report in Публикация lists the latest
+problems. Running the setup again is safe.
 
 Useful commands:
 
