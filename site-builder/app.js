@@ -143,7 +143,7 @@
     try {
       response = await fetch(url, options);
     } catch (error) {
-      throw new Error(`Конструктор не отвечает. Откройте его снова иконкой «Сайт» — правки на этой странице не пропадут. (${error.message})`);
+      throw new Error(`Конструктор не отвечает. Откройте его снова иконкой «Мой сайт» в Dock — правки на этой странице не пропадут. (${error.message})`);
     }
     const responseType = response.headers.get("content-type") ?? "";
     const result = responseType.includes("application/json") ? await response.json() : null;
@@ -398,7 +398,7 @@
         // Still restarting.
       }
     }
-    toast("Конструктор не перезапустился. Закройте вкладку и откройте его снова иконкой «Сайт».", true);
+    toast("Конструктор не перезапустился. Закройте вкладку и откройте его снова иконкой «Мой сайт» в Dock.", true);
   }
 
   // ---------------------------------------------------------------------------
