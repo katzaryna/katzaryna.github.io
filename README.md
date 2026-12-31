@@ -660,8 +660,9 @@ the token in the macOS keychain through `gh`, checks that it can push, clones
 the site to `~/katzaryna-site`, installs the dependencies, and adds a
 **Мой сайт** app to the Dock. The app runs `scripts/mac/launch.sh`: it pulls in
 remote changes, reinstalls dependencies when their lock files change, starts
-the builder in the background, and opens it in the browser (or just opens it
-when it is already running). Its log is `.builder-cache/builder.log`. Running
+the builder as a hidden helper app (`.builder-cache/builder-server.app`, since
+macOS kills whatever an app leaves running when it exits), and opens it in the
+browser (or just opens it when it is already running). Its log is `.builder-cache/builder.log`. Running
 the setup again is safe.
 
 Useful commands:

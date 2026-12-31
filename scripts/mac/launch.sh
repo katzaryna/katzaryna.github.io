@@ -62,7 +62,36 @@ if [ "$(cat "$CACHE/deps-hash" 2>/dev/null)" != "$deps_hash" ]; then
   fi
 fi
 
-nohup .venv/bin/python -m scripts.site_builder --port "$PORT" >>"$LOG" 2>&1 &
+# macOS kills everything an app started once the app exits, and this
+# launcher exits right away. So the builder runs as its own hidden app, which
+# LaunchServices starts on its own rather than as a child of "Мой сайт".
+# It is written afresh on every start, so the Dock app never needs rebuilding.
+server_app="$CACHE/builder-server.app"
+mkdir -p "$server_app/Contents/MacOS"
+cat >"$server_app/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Редактор сайта</string>
+  <key>CFBundleIdentifier</key><string>io.github.katzaryna.site-builder.server</string>
+  <key>CFBundleExecutable</key><string>serve</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>LSBackgroundOnly</key><true/>
+</dict>
+</plist>
+PLIST
+{
+  echo '#!/bin/bash'
+  printf 'cd %q || exit 1\n' "$REPO"
+  printf 'export PATH=%q\n' "$PATH"
+  printf 'exec .venv/bin/python -m scripts.site_builder --port %q >>%q 2>&1\n' "$PORT" "$LOG"
+} >"$server_app/Contents/MacOS/serve"
+chmod +x "$server_app/Contents/MacOS/serve"
+
+if ! /usr/bin/open -g "$server_app" >>"$LOG" 2>&1; then
+  nohup .venv/bin/python -m scripts.site_builder --port "$PORT" >>"$LOG" 2>&1 &
+fi
 
 for _ in $(seq 1 60); do
   if running; then
