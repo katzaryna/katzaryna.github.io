@@ -281,3 +281,21 @@ def test_header_and_client_changes_are_named(sites) -> None:
         {"title": "Клиенты", "details": ["Добавлен логотип: «без подписи»"]},
         {"title": "Оформление", "details": ["Надпись в шапке: загружена новая картинка"]},
     ]
+
+
+def test_help_report_lists_problems_from_the_builder_log(sites) -> None:
+    publisher, _ = sites
+    write(
+        publisher.root / ".builder-cache" / "builder.log",
+        "2026-12-31 13:00:00 POST /api/save → 200 in 0.2 s\n"
+        "2026-12-31 13:00:05 WARN POST /api/publish → 400 in 1.0 s: GitHub не принял ключ.\n"
+        "2026-12-31 13:00:09 ERROR Browser error: TypeError: x is undefined\n",
+    )
+
+    report = publisher.help_report()
+
+    problems = report.split("## Проблемы в журнале (последние)\n", 1)[1].split("\n\n## ", 1)[0]
+    assert problems.splitlines() == [
+        "2026-12-31 13:00:05 WARN POST /api/publish → 400 in 1.0 s: GitHub не принял ключ.",
+        "2026-12-31 13:00:09 ERROR Browser error: TypeError: x is undefined",
+    ]

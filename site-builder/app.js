@@ -81,7 +81,27 @@
     })[character]);
   }
 
+  // Errors shown here or met by this page also go to the builder's log, where
+  // the help report picks them up. A page that keeps failing stops after a while.
+  let reportedProblems = 0;
+  function reportProblem(kind, message) {
+    if (reportedProblems >= 30) return;
+    reportedProblems += 1;
+    fetch("/api/client-log", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, message: String(message).slice(0, 2000) }),
+    }).catch(() => {});
+  }
+  window.addEventListener("error", (event) => {
+    reportProblem("error", event.error?.stack ?? `${event.message} (${event.filename}:${event.lineno})`);
+  });
+  window.addEventListener("unhandledrejection", (event) => {
+    reportProblem("error", event.reason?.stack ?? String(event.reason));
+  });
+
   function toast(message, isError = false) {
+    if (isError) reportProblem("shown", message);
     const item = document.createElement("div");
     item.className = `toast${isError ? " is-error" : ""}`;
     item.textContent = message;

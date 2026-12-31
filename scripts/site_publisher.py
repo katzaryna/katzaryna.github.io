@@ -644,7 +644,10 @@ class Publisher:
                 sections["Ошибка сборки (хвост)"] = (log.stdout or log.stderr)[-4000:]
             log_file = self.root / ".builder-cache" / "builder.log"
             if log_file.is_file():
-                sections["Журнал конструктора (хвост)"] = log_file.read_text(errors="replace")[-3000:]
+                log_text = log_file.read_text(errors="replace")
+                problems = [line for line in log_text.splitlines() if re.search(r" (ERROR|WARN) ", line)]
+                sections["Проблемы в журнале (последние)"] = "\n".join(problems[-40:])[-6000:] or "—"
+                sections["Журнал конструктора (хвост)"] = log_text[-3000:]
             return "\n\n".join(f"## {title}\n{body.strip()}" for title, body in sections.items())
 
 
