@@ -1,6 +1,6 @@
 pytest==9.2.0
-ruff==0.17.7
-djlint==1.54.8
+ruff==0.17.8
+djlint==1.55.1
 yamllint==1.38.0
-pymarkdownlnt==0.9.42
+pymarkdownlnt==0.9.43
 toml-sort==0.26.0
